@@ -18,7 +18,10 @@ import {
   type ThemeColors,
   type ThemeMode,
 } from "@/lib/settings/settings";
-import type { ShortcutActionId } from "@/lib/shortcuts/registry";
+import {
+  SHORTCUT_ACTIONS,
+  type ShortcutActionId,
+} from "@/lib/shortcuts/registry";
 import { resolveShortcuts, safeNormalize } from "@/lib/shortcuts/resolve";
 
 type SettingsContextValue = {
@@ -34,6 +37,11 @@ type SettingsContextValue = {
     id: ShortcutActionId,
     oldHotkey: string,
     newHotkey: string,
+  ) => void;
+  overwriteShortcut: (
+    id: ShortcutActionId,
+    hotkey: string,
+    oldHotkey?: string,
   ) => void;
   resetShortcut: (id: ShortcutActionId) => void;
   saveOpenTabs: (
@@ -185,6 +193,50 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
     [update],
   );
 
+  // Bind a hotkey to an action and free it from EVERY other action in the same
+  // write, so a rebind never leaves the combo owned twice. With `oldHotkey` the
+  // binding is swapped in place (chip edit), otherwise it is appended (Add).
+  // An action losing its last binding ends up disabled (`[]`), never back on the
+  // default it was just robbed of.
+  const overwriteShortcut = useCallback(
+    (id: ShortcutActionId, hotkey: string, oldHotkey?: string) =>
+      update((base) => {
+        const normalized = safeNormalize(hotkey);
+        if (normalized === null) {
+          return base;
+        }
+        const effective = resolveShortcuts(base.shortcuts);
+        const current = effective[id];
+        const normalizedOld =
+          oldHotkey === undefined
+            ? null
+            : (safeNormalize(oldHotkey) ?? oldHotkey);
+        const next =
+          normalizedOld !== null && current.includes(normalizedOld)
+            ? current.map((binding) =>
+                binding === normalizedOld ? normalized : binding,
+              )
+            : [...current, normalized];
+        const shortcuts = { ...base.shortcuts };
+        for (const action of SHORTCUT_ACTIONS) {
+          if (action.id === id) {
+            continue;
+          }
+          const bindings = effective[action.id];
+          if (bindings.includes(normalized)) {
+            shortcuts[action.id] = bindings.filter(
+              (binding) => binding !== normalized,
+            );
+          }
+        }
+        shortcuts[id] = next.filter(
+          (binding, index) => next.indexOf(binding) === index,
+        );
+        return { ...base, shortcuts };
+      }),
+    [update],
+  );
+
   const resetShortcut = useCallback(
     (id: ShortcutActionId) =>
       update((base) => ({
@@ -248,6 +300,7 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
             addShortcut,
             removeShortcut,
             replaceShortcut,
+            overwriteShortcut,
             resetShortcut,
             saveOpenTabs,
             saveDraftTabs,
@@ -266,6 +319,7 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
       addShortcut,
       removeShortcut,
       replaceShortcut,
+      overwriteShortcut,
       resetShortcut,
       saveOpenTabs,
       saveDraftTabs,

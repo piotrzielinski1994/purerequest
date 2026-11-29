@@ -21,8 +21,10 @@ import { findConflict, resolveShortcuts } from "@/lib/shortcuts/resolve";
 // Recording Control+Y should canonicalize to the "Mod+Y" override.
 
 // Wire the hoisted pureui ShortcutsSection with the app's real registry, resolve
-// and settings mutators - the same wiring as the SettingsView render site, so
-// this stays a consume-integration proof over the real action catalog.
+// and settings mutators to prove the shared component behaves over the real
+// action catalog. NOTE: this passes the real `findConflict`, i.e. the library's
+// blocking behaviour. The Settings render site turns that check off and asks the
+// user to overwrite instead - see shortcuts-overwrite.test.tsx.
 function WiredShortcutsSection() {
   const {
     settings,
