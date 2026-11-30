@@ -17,15 +17,15 @@ vi.mock("@tauri-apps/plugin-store", () => ({
   },
 }));
 
-vi.mock("@/lib/logging/tauri-log-sink", () => ({
-  logMessage: vi.fn(),
+vi.mock("@/lib/logging/log", () => ({
+  log: { trace: vi.fn(), debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
-import { logMessage } from "@/lib/logging/tauri-log-sink";
+import { log } from "@/lib/logging/log";
 import { DEFAULT_SETTINGS } from "@/lib/settings/settings";
 import { createTauriSettingsStore } from "@/lib/settings/tauri-store";
 
-const mockedLog = vi.mocked(logMessage);
+const mockedLog = vi.mocked(log.warn);
 
 describe("createTauriSettingsStore persist failure", () => {
   beforeEach(() => {
@@ -41,9 +41,8 @@ describe("createTauriSettingsStore persist failure", () => {
     await store.save(DEFAULT_SETTINGS);
 
     expect(mockedLog).toHaveBeenCalled();
-    const [level, message] = mockedLog.mock.calls[0]!;
-    expect(level).toBe("warn");
-    expect(message).toContain("Failed to persist");
+    const [message] = mockedLog.mock.calls[0]!;
+    expect(message).toMatch(/failed to persist/i);
   });
 
   // AC-006 - behavior: a failing persist never rejects the save() call itself

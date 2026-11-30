@@ -2,6 +2,7 @@ import type { PersistApi } from "@/components/workspace/workspace-context/persis
 import type { SelectionApi } from "@/components/workspace/workspace-context/selection";
 import type { TabsApi } from "@/components/workspace/workspace-context/tabs";
 import type { WorkspaceInternals } from "@/components/workspace/workspace-context/types";
+import { log } from "@/lib/logging/log";
 import type { RequestNode, TreeNode } from "@/lib/workspace/model";
 import { emptyBody, emptyParams } from "@/lib/workspace/model";
 import type { MoveTarget } from "@/lib/workspace/move";
@@ -66,7 +67,6 @@ export function createTreeCrud(
     autoNameIds,
     onTreeChangeRef,
     setTree,
-    appendLogLine,
     setExpandedFolderIds,
     setOpenRequestIds,
     setActiveRequestId,
@@ -367,7 +367,7 @@ export function createTreeCrud(
     setTree(next);
     onTreeChangeRef.current?.(next).then((result) => {
       if (!result.ok) {
-        appendLogLine(`[workspace] failed to persist move: ${result.error}`);
+        log.error(`[workspace] failed to persist move: ${result.error}`);
       }
     });
   };

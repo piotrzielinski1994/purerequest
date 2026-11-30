@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -11,6 +11,16 @@ import {
 import { deserialize, serialize } from "@/lib/workspace/disk-format";
 import type { TreeNode } from "@/lib/workspace/model";
 import { bodyFixtureTree, jsonBodyRequest } from "./fixtures";
+
+const log = vi.hoisted(() => ({
+  trace: vi.fn(),
+  debug: vi.fn(),
+  info: vi.fn(),
+  warn: vi.fn(),
+  error: vi.fn(),
+}));
+
+vi.mock("@/lib/logging/log", () => ({ log }));
 
 // New persist-edits surface on the context; cast through an augmented type so
 // the probe compiles before workspace-context.tsx is extended (RED phase).
@@ -310,9 +320,11 @@ describe("WorkspaceProvider saveActiveRequest", () => {
 
     // in-memory edit kept, dot clears (in-memory is the source of truth).
     expect(screen.getByTestId("dirty-ids")).toHaveTextContent("clean");
-    expect(
-      await screen.findByText(/failed to persist edits: EACCES/i),
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(log.error).toHaveBeenCalledWith(
+        expect.stringMatching(/failed to persist edits: EACCES/i),
+      );
+    });
   });
 
   // behavior: new request opens a SESSION DRAFT (no disk write on create). The
