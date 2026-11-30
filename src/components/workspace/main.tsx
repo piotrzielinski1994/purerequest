@@ -152,7 +152,7 @@ export function Main({
           log.info("[workspace] picker cancelled");
           return;
         }
-        log.info(`[workspace] selected workspace path=${path}`);
+        log.info(`[workspace] selected workspace path=${JSON.stringify(path)}`);
         toast(`Opening workspace: ${path}`);
         saveWorkspacePath(path);
       })

@@ -426,7 +426,7 @@ fn collect_workspace_files(
 
 #[tauri::command]
 async fn read_workspace(root_path: String) -> Result<std::collections::HashMap<String, String>, String> {
-    log::info!("[workspace] read root={root_path}");
+    log::info!("[workspace] read root={root_path:?}");
     let root = std::path::PathBuf::from(&root_path);
     let result = tokio::task::spawn_blocking(move || {
         let mut files = std::collections::HashMap::new();
@@ -437,8 +437,8 @@ async fn read_workspace(root_path: String) -> Result<std::collections::HashMap<S
     .map_err(|e| e.to_string())
     .and_then(|inner| inner);
     match &result {
-        Ok(files) => log::info!("[workspace] read root={root_path} files={}", files.len()),
-        Err(reason) => log::error!("[workspace] read failed root={root_path} reason={reason}"),
+        Ok(files) => log::info!("[workspace] read root={root_path:?} files={}", files.len()),
+        Err(reason) => log::error!("[workspace] read failed root={root_path:?} reason={reason}"),
     }
     result
 }

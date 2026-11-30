@@ -29,7 +29,9 @@ export function createCollectionWriter(
           deps.writeFile(`${root}/${relPath}`, content),
         ),
       );
-      log.info(`[export] wrote dir=${root} files=${Object.keys(files).length}`);
+      log.info(
+        `[export] wrote dir=${JSON.stringify(root)} files=${Object.keys(files).length}`,
+      );
       return true;
     },
   };
