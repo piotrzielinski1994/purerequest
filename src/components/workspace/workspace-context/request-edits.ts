@@ -6,6 +6,7 @@ import {
   type WorkspaceInternals,
 } from "@/components/workspace/workspace-context/types";
 import { extractPathParams } from "@/lib/http/path-params";
+import { log } from "@/lib/logging/log";
 import { syncParamsFromUrl, syncUrlFromParams } from "@/lib/http/query-sync";
 import type {
   BodyMode,
@@ -261,6 +262,7 @@ export function createRequestEdits(
           ? new Set(current).add(draft.placement.parentId)
           : current,
       );
+      log.info(`[workspace] saved new request id=${id}`);
       persistTree(
         insertNode(tree, draft.placement.parentId, draft.placement.index, node),
         "create",
@@ -284,6 +286,7 @@ export function createRequestEdits(
       nextOverrides.delete(id);
       return nextOverrides;
     });
+    log.info(`[workspace] saved request id=${id}`);
     persistTree(updateRequest(tree, id, patch), "edits");
     return true;
   };
@@ -312,6 +315,7 @@ export function createRequestEdits(
           ? new Set(current).add(draft.placement.parentId)
           : current,
       );
+      log.info(`[workspace] saved new request id=${id}`);
       persistTree(
         insertNode(tree, draft.placement.parentId, draft.placement.index, node),
         "create",
@@ -333,6 +337,7 @@ export function createRequestEdits(
       nextOverrides.delete(id);
       return nextOverrides;
     });
+    log.info(`[workspace] saved request id=${id}`);
     persistTree(updateRequest(tree, id, patch), "edits");
   };
 
