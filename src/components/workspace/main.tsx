@@ -24,12 +24,10 @@ import { Content } from "@/components/workspace/content";
 import { CurlImportDialog } from "@/components/workspace/curl-import-dialog";
 import { DeleteConfirmDialog } from "@/components/workspace/delete-confirm-dialog";
 import { RequestQuickOpen } from "@/components/workspace/request-quick-open";
-import {
-  useLogLines,
-  useWorkspace,
-} from "@/components/workspace/workspace-context";
+import { useWorkspace } from "@/components/workspace/workspace-context";
 import type { PanelGroupHandle } from "@/components/workspace/workspace-context/types";
 import type { BrunoCollectionReader } from "@/lib/bruno/reader";
+import { log } from "@/lib/logging/log";
 import type { OpenapiReader } from "@/lib/openapi/reader";
 import type { PostmanCollectionReader } from "@/lib/postman/reader";
 import { useSettings } from "@/lib/settings/settings-context";
@@ -113,7 +111,6 @@ export function Main({
     registerPanelGroup,
     getPanelGroup,
   } = useWorkspace();
-  const { appendLogLine } = useLogLines();
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [isQuickOpenOpen, setIsQuickOpenOpen] = useState(false);
 
@@ -147,21 +144,21 @@ export function Main({
       toast.error("Workspace picker not available");
       return;
     }
-    appendLogLine("[workspace] opening workspace picker...");
+    log.info("[workspace] opening picker");
     picker
       .pick()
       .then((path) => {
         if (path === null) {
-          appendLogLine("[workspace] picker cancelled");
+          log.info("[workspace] picker cancelled");
           return;
         }
-        appendLogLine(`[workspace] selected workspace: ${path}`);
+        log.info(`[workspace] selected workspace path=${path}`);
         toast(`Opening workspace: ${path}`);
         saveWorkspacePath(path);
       })
       .catch((error) => {
         const msg = String(error);
-        appendLogLine(`[workspace] failed to pick workspace: ${msg}`);
+        log.error(`[workspace] pick failed reason=${msg}`);
         toast.error(`Failed to open workspace: ${msg}`);
       });
   };

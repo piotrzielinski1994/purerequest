@@ -10,6 +10,16 @@ import {
 import type { TreeNode } from "@/lib/workspace/model";
 import { fixtureTree } from "./fixtures";
 
+const log = vi.hoisted(() => ({
+  trace: vi.fn(),
+  debug: vi.fn(),
+  info: vi.fn(),
+  warn: vi.fn(),
+  error: vi.fn(),
+}));
+
+vi.mock("@/lib/logging/log", () => ({ log }));
+
 function findFolderChildren(
   nodes: TreeNode[],
   folderId: string,
@@ -278,9 +288,9 @@ describe("WorkspaceProvider moveNode", () => {
     );
 
     await waitFor(() => {
-      const console = screen.getByTestId("console").textContent ?? "";
-      expect(console).toMatch(/failed to persist/i);
-      expect(console).toContain("disk boom");
+      expect(log.error).toHaveBeenCalledWith(
+        expect.stringMatching(/failed to persist.*disk boom/i),
+      );
     });
   });
 });

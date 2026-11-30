@@ -6,7 +6,7 @@ import type { BrunoCollectionReader } from "@/lib/bruno/reader";
 import type { BrunoExportWriter } from "@/lib/bruno/writer";
 import type { HttpClient } from "@/lib/http/model";
 import type { LogStream } from "@/lib/logging/log-stream";
-import { logMessage } from "@/lib/logging/tauri-log-sink";
+import { log } from "@/lib/logging/log";
 import type { OpenapiReader } from "@/lib/openapi/reader";
 import type { OpenapiExportWriter } from "@/lib/openapi/writer";
 import type { PostmanCollectionReader } from "@/lib/postman/reader";
@@ -103,7 +103,7 @@ export function WorkspaceLoader({
       workspacePath,
       logLines: [`[workspace] loading ${workspacePath}...`],
     });
-    void logMessage("info", `[workspace] loading ${workspacePath}...`);
+    log.info(`[workspace] loading ${workspacePath}...`);
     const start = performance.now();
     let isMounted = true;
     // A configured workspacePath that is fresh/unreadable/not-yet-a-workspace
@@ -124,10 +124,10 @@ export function WorkspaceLoader({
       }
       const elapsed = Math.round(performance.now() - start);
       if (!read.ok) {
-        void logMessage(
-          "warn",
+        log.warn(
           `[workspace] failed to read workspace: ${read.error} (${elapsed}ms)`,
         );
+        log.info(`[workspace] initialized empty workspace at ${workspacePath}`);
         setState(
           freshWorkspace([
             `[workspace] failed to read workspace: ${read.error} (${elapsed}ms)`,
@@ -138,10 +138,10 @@ export function WorkspaceLoader({
       }
       const parsed = deserialize(read.files);
       if (!parsed.ok) {
-        void logMessage(
-          "warn",
+        log.warn(
           `[workspace] failed to parse workspace: ${parsed.error} (${elapsed}ms)`,
         );
+        log.info(`[workspace] initialized empty workspace at ${workspacePath}`);
         setState(
           freshWorkspace([
             `[workspace] failed to parse workspace: ${parsed.error} (${elapsed}ms)`,
@@ -154,10 +154,10 @@ export function WorkspaceLoader({
         (path) => `[workspace] skipped malformed file: ${path}`,
       );
       const fileCount = Object.keys(read.files).length;
-      void logMessage(
-        "info",
+      log.info(
         `[workspace] loaded ${workspacePath} (${fileCount} files, ${elapsed}ms)`,
       );
+      skipped.forEach((line) => log.warn(line));
       setState({
         status: "loaded",
         tree: parsed.tree,

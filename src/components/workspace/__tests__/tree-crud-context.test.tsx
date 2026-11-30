@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -11,6 +11,16 @@ import { deserialize, serialize } from "@/lib/workspace/disk-format";
 import type { RequestNode, TreeNode } from "@/lib/workspace/model";
 import type { MoveTarget } from "@/lib/workspace/move";
 import { fixtureTree } from "./fixtures";
+
+const log = vi.hoisted(() => ({
+  trace: vi.fn(),
+  debug: vi.fn(),
+  info: vi.fn(),
+  warn: vi.fn(),
+  error: vi.fn(),
+}));
+
+vi.mock("@/lib/logging/log", () => ({ log }));
 
 // The tree-crud surface on the context, narrowed onto the existing value for the
 // probe below.
@@ -908,7 +918,11 @@ describe("WorkspaceProvider persist failure (AC-010, TC-015)", () => {
       "profile copy",
     );
     // the failed-to-persist line is appended.
-    expect(await screen.findByText(/failed to persist/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(log.error).toHaveBeenCalledWith(
+        expect.stringMatching(/failed to persist/i),
+      );
+    });
   });
 
   // AC-010, spec §6 - side-effect-contract: with NO onTreeChange (browser dev,
@@ -916,6 +930,7 @@ describe("WorkspaceProvider persist failure (AC-010, TC-015)", () => {
   // failed-to-persist line is logged).
   it("should fold the change into the in-memory tree if there is no onTreeChange", async () => {
     const user = userEvent.setup();
+    log.error.mockClear();
     // no onTreeChange prop -> the in-session branch.
     renderProbe({});
 
@@ -928,6 +943,6 @@ describe("WorkspaceProvider persist failure (AC-010, TC-015)", () => {
       "profile copy",
     );
     // nothing failed (no persistence attempted).
-    expect(screen.queryByText(/failed to persist/i)).not.toBeInTheDocument();
+    expect(log.error).not.toHaveBeenCalled();
   });
 });

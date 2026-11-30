@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import type { WorkspaceInternals } from "@/components/workspace/workspace-context/types";
+import { log } from "@/lib/logging/log";
 import { parseDotenv } from "@/lib/workspace/environment";
 import type { TreeNode } from "@/lib/workspace/model";
 
@@ -13,7 +14,6 @@ export function createPersist(internals: WorkspaceInternals): PersistApi {
     setTree,
     setEnvText,
     setProcessEnv,
-    appendLogLine,
     onTreeChangeRef,
     onEnvChangeRef,
   } = internals;
@@ -39,7 +39,7 @@ export function createPersist(internals: WorkspaceInternals): PersistApi {
         return;
       }
       toast(`Save failed: ${result.error}`);
-      appendLogLine(`[workspace] failed to persist ${failLabel}: ${result.error}`);
+      log.error(`[workspace] failed to persist ${failLabel}: ${result.error}`);
     });
   };
 

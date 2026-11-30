@@ -431,12 +431,28 @@ export function WorkspaceProvider({
     [],
   );
   const clearLogLines = useCallback(() => setLogLines([]), []);
+  const pendingInitialLogLines = useRef(initialLogLines);
+  const appendStreamLine = useCallback(
+    (raw: string, level?: number) => {
+      const echoIndex = pendingInitialLogLines.current.findIndex((line) =>
+        raw.endsWith(line),
+      );
+      if (echoIndex >= 0) {
+        pendingInitialLogLines.current = pendingInitialLogLines.current.filter(
+          (_, index) => index !== echoIndex,
+        );
+        return;
+      }
+      appendLogLine(raw, level);
+    },
+    [appendLogLine],
+  );
 
   useEffect(() => {
     const stream = logStream ?? createNoopLogStream();
     let disposed = false;
     let unsubscribe: (() => void) | null = null;
-    stream.subscribe(appendLogLine).then((fn) => {
+    stream.subscribe(appendStreamLine).then((fn) => {
       if (disposed) {
         fn();
         return;
@@ -449,7 +465,7 @@ export function WorkspaceProvider({
         unsubscribe();
       }
     };
-  }, [logStream, appendLogLine]);
+  }, [logStream, appendStreamLine]);
 
   // Env names in scope for the focused node (combobox options).
   const scopedEnvNames = useMemo(
