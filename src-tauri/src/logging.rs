@@ -51,6 +51,7 @@ pub fn init<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
             Target::new(TargetKind::Webview),
         ])
         .level(log::LevelFilter::Info)
+        .level_for("purerequest_lib", log::LevelFilter::Debug)
         .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepAll)
         .max_file_size(50_000_000)
         .build();

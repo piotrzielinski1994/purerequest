@@ -17,6 +17,8 @@ mod quic_client;
 mod quic_crypto;
 mod quic_dissect;
 mod tap_client;
+#[cfg(test)]
+mod command_logging_tests;
 
 use serde::{Deserialize, Serialize};
 use tokio_util::sync::CancellationToken;
@@ -205,8 +207,29 @@ fn use_tap_client() -> bool {
 
 #[tauri::command]
 async fn send_http_request(request: HttpRequestPayload) -> Result<HttpResponsePayload, String> {
-    log::info!("send {} {}", request.method, request.url);
+    log::info!(
+        "[http] send method={} url={} version={}",
+        request.method,
+        request.url,
+        request.http_version
+    );
+    let method = request.method.clone();
+    let url = request.url.clone();
+    let request_id = request.request_id.clone();
+    let result = send_inner(request).await;
+    match &result {
+        Ok(_) => {}
+        Err(reason) if reason == CANCEL_SENTINEL => {
+            log::info!("[http] cancelled id={request_id}");
+        }
+        Err(reason) => {
+            log::error!("[http] send failed method={method} url={url} reason={reason}");
+        }
+    }
+    result
+}
 
+async fn send_inner(request: HttpRequestPayload) -> Result<HttpResponsePayload, String> {
     let token = CancellationToken::new();
     CANCELS
         .lock()
@@ -235,7 +258,7 @@ async fn send_http_request(request: HttpRequestPayload) -> Result<HttpResponsePa
         };
         response.dissection = quic_dissect::dissect_quic(&quic, &packets);
         log::info!(
-            "recv {} {} ({} in {}ms)",
+            "[http] recv method={} url={} status={} ms={}",
             method,
             url,
             response.status,
@@ -261,7 +284,7 @@ async fn send_http_request(request: HttpRequestPayload) -> Result<HttpResponsePa
         };
         response.dissection = dissect::dissect_with_packets(&tap, &packets);
         log::info!(
-            "recv {} {} ({} in {}ms)",
+            "[http] recv method={} url={} status={} ms={}",
             method,
             url,
             response.status,
@@ -325,7 +348,11 @@ async fn send_via_reqwest(
     let download_ms = download_start.elapsed().as_millis() as u64;
     let time_ms = start.elapsed().as_millis() as u64;
     let size_bytes = body.len();
-    log::info!("recv {} {} ({status} in {time_ms}ms)", request.method, request.url);
+    log::info!(
+        "[http] recv method={} url={} status={status} ms={time_ms}",
+        request.method,
+        request.url
+    );
 
     let dns_ms = probe.dns_micros.load(Ordering::Relaxed) / 1000;
     let connect_span_ms = probe.connect_micros.load(Ordering::Relaxed) / 1000;
@@ -346,7 +373,7 @@ async fn send_via_reqwest(
 
 #[tauri::command]
 async fn cancel_http_request(request_id: String) {
-    log::info!("cancel {request_id}");
+    log::info!("[http] cancel id={request_id}");
     let token = CANCELS.lock().unwrap().get(&request_id).cloned();
     if let Some(token) = token {
         token.cancel();
@@ -399,14 +426,21 @@ fn collect_workspace_files(
 
 #[tauri::command]
 async fn read_workspace(root_path: String) -> Result<std::collections::HashMap<String, String>, String> {
+    log::info!("[workspace] read root={root_path}");
     let root = std::path::PathBuf::from(&root_path);
-    tokio::task::spawn_blocking(move || {
+    let result = tokio::task::spawn_blocking(move || {
         let mut files = std::collections::HashMap::new();
         collect_workspace_files(&root, "", &mut files)?;
         Ok(files)
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())
+    .and_then(|inner| inner);
+    match &result {
+        Ok(files) => log::info!("[workspace] read root={root_path} files={}", files.len()),
+        Err(reason) => log::error!("[workspace] read failed root={root_path} reason={reason}"),
+    }
+    result
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -420,6 +454,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
             logging::init(app.handle());
+            log::info!("[app] setup complete");
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
