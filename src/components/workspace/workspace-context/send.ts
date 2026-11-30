@@ -1,6 +1,7 @@
 import type { PersistApi } from "@/components/workspace/workspace-context/persist";
 import type { WorkspaceInternals } from "@/components/workspace/workspace-context/types";
 import { buildHttpRequest } from "@/lib/http/build-request";
+import { log } from "@/lib/logging/log";
 import type { HttpRequest, ResponseState } from "@/lib/http/model";
 import {
   applyPreToEffective,
@@ -61,6 +62,8 @@ export function createSend(
       environment: effectiveEnvironment ?? undefined,
     });
     const foldedEnv = resolveProcessEnv(tree, id, processEnv);
+    const label = `name=${JSON.stringify(node.name)}`;
+    log.info(`[http] send method=${node.method} ${label}`);
     const generation = (sendGeneration.current.get(id) ?? 0) + 1;
     sendGeneration.current.set(id, generation);
     setResponseStates((current) =>
@@ -168,6 +171,7 @@ export function createSend(
         return;
       }
       if (!outcome.ok) {
+        log.warn(`[script] pre failed ${label} reason=${outcome.error}`);
         pendingLines.push(`[pre] error: ${outcome.error}`);
         flushLines();
         setState({ status: "error", message: outcome.error });
@@ -199,6 +203,11 @@ export function createSend(
     }
     inFlightRequestId.current.delete(id);
     if (!result.ok) {
+      if (result.cancelled) {
+        log.info(`[http] cancelled ${label}`);
+      } else {
+        log.error(`[http] failed ${label} reason=${result.error}`);
+      }
       setState(
         result.cancelled
           ? { status: "idle" }
@@ -232,10 +241,14 @@ export function createSend(
       }
       persistVarWrites(postVarWrites);
       if (!outcome.ok) {
+        log.warn(`[script] post failed ${label} reason=${outcome.error}`);
         pendingLines.push(`[post] error: ${outcome.error}`);
       }
       flushLines();
     }
+    log.info(
+      `[http] response ${label} status=${response.status} ms=${response.timeMs}`,
+    );
     setState({ status: "success", response });
   };
 
@@ -243,6 +256,9 @@ export function createSend(
     if (responseStates.get(id)?.status !== "sending") {
       return;
     }
+    log.info(
+      `[http] cancel name=${JSON.stringify(requestsById.get(id)?.name ?? id)}`,
+    );
     // Bump the generation so the in-flight send's resolve is ignored, drop the
     // pane back to idle now, and ask the native side to abort the connection.
     sendGeneration.current.set(id, (sendGeneration.current.get(id) ?? 0) + 1);
