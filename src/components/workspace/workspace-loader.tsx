@@ -5,8 +5,8 @@ import { WorkspaceLayout } from "@/components/workspace/workspace-layout";
 import type { BrunoCollectionReader } from "@/lib/bruno/reader";
 import type { BrunoExportWriter } from "@/lib/bruno/writer";
 import type { HttpClient } from "@/lib/http/model";
-import type { LogStream } from "@/lib/logging/log-stream";
 import { log } from "@/lib/logging/log";
+import type { LogStream } from "@/lib/logging/log-stream";
 import type { OpenapiReader } from "@/lib/openapi/reader";
 import type { OpenapiExportWriter } from "@/lib/openapi/writer";
 import type { PostmanCollectionReader } from "@/lib/postman/reader";
@@ -157,7 +157,9 @@ export function WorkspaceLoader({
       log.info(
         `[workspace] loaded ${workspacePath} (${fileCount} files, ${elapsed}ms)`,
       );
-      skipped.forEach((line) => log.warn(line));
+      skipped.forEach((line) => {
+        log.warn(line);
+      });
       setState({
         status: "loaded",
         tree: parsed.tree,

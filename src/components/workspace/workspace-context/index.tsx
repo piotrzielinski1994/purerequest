@@ -43,6 +43,7 @@ import {
 } from "@/lib/bruno/writer";
 import { createFakeHttpClient } from "@/lib/http/fake-client";
 import type { HttpClient, ResponseState } from "@/lib/http/model";
+import { log } from "@/lib/logging/log";
 import { createNoopLogStream, type LogStream } from "@/lib/logging/log-stream";
 import {
   createNoopOpenapiWriter,
@@ -57,7 +58,6 @@ import type { ScriptRunner } from "@/lib/scripts/model";
 import type { DraftTab, PanelGroupKey } from "@/lib/settings/settings";
 import { parseDotenv } from "@/lib/workspace/environment";
 import type { WriteResult } from "@/lib/workspace/fs";
-import { log } from "@/lib/logging/log";
 import type { LogLine } from "@/lib/workspace/log-line";
 import { parseLogLine } from "@/lib/workspace/log-line";
 import type { RequestNode, TreeNode } from "@/lib/workspace/model";

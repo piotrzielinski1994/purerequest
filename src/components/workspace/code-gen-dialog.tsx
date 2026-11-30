@@ -16,12 +16,12 @@ import { toast } from "sonner";
 import { CodeEditor } from "@/components/workspace/code-editor";
 import { useEditorExtensions } from "@/components/workspace/use-editor-extensions";
 import { useWorkspace } from "@/components/workspace/workspace-context";
-import { log } from "@/lib/logging/log";
 import {
   CODE_TARGETS,
   type CodeTargetId,
   codeTargetById,
 } from "@/lib/codegen/targets";
+import { log } from "@/lib/logging/log";
 
 export function CodeGenDialog() {
   const { isCodeGenOpen, closeCodeGen, resolveActiveWire } = useWorkspace();

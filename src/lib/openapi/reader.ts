@@ -32,7 +32,9 @@ export function createTauriOpenapiReader(): OpenapiReader {
       }
       log.info(`[import] picked kind=openapi path=${selected}`);
       const text = await readTextFile(selected).catch((error) => {
-        log.error(`[import] read failed kind=openapi path=${selected} reason=${String(error)}`);
+        log.error(
+          `[import] read failed kind=openapi path=${selected} reason=${String(error)}`,
+        );
         return null;
       });
       if (text === null) {

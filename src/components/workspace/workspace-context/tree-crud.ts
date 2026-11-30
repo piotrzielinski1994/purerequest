@@ -239,7 +239,9 @@ export function createTreeCrud(
         new Set(current).add(placement.parentId!),
       );
     }
-    log.info(`[tree] new folder id=${id} parent=${placement.parentId ?? "root"}`);
+    log.info(
+      `[tree] new folder id=${id} parent=${placement.parentId ?? "root"}`,
+    );
     setIsEditorActive(false);
     selectSingle(id);
     setRenamingNodeId(id);
@@ -393,7 +395,9 @@ export function createTreeCrud(
     if (next === tree) {
       return;
     }
-    log.info(`[tree] moved count=${dragIds.length} parent=${target.parentId ?? "root"}`);
+    log.info(
+      `[tree] moved count=${dragIds.length} parent=${target.parentId ?? "root"}`,
+    );
     persistMove(next);
   };
 

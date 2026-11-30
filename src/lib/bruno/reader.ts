@@ -61,7 +61,9 @@ export function createTauriBrunoReader(): BrunoCollectionReader {
       try {
         await collect(selected, "", files);
       } catch (error) {
-        log.error(`[import] read failed kind=bruno path=${selected} reason=${String(error)}`);
+        log.error(
+          `[import] read failed kind=bruno path=${selected} reason=${String(error)}`,
+        );
         return null;
       }
       return { name: baseName(selected), files };
