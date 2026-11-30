@@ -18,7 +18,13 @@ vi.mock("@tauri-apps/plugin-store", () => ({
 }));
 
 vi.mock("@/lib/logging/log", () => ({
-  log: { trace: vi.fn(), debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  log: {
+    trace: vi.fn(),
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+  },
 }));
 
 import { log } from "@/lib/logging/log";

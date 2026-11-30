@@ -38,7 +38,9 @@ beforeEach(() => {
   resetLog();
 });
 
-const makeTree = (scripts: { pre?: string; post?: string } = {}): TreeNode[] => [
+const makeTree = (
+  scripts: { pre?: string; post?: string } = {},
+): TreeNode[] => [
   {
     kind: "folder",
     id: "folder-root",
@@ -70,11 +72,18 @@ function describeState(state: ResponseState): string {
 }
 
 function SendProbe() {
-  const { sendRequest, cancelRequest, newRequest, responseState, consoleLines } =
-    useWorkspace();
+  const {
+    sendRequest,
+    cancelRequest,
+    newRequest,
+    responseState,
+    consoleLines,
+  } = useWorkspace();
   return (
     <div>
-      <span data-testid="state">{describeState(responseState("req-main"))}</span>
+      <span data-testid="state">
+        {describeState(responseState("req-main"))}
+      </span>
       <span data-testid="console">{consoleLines.join("\n")}</span>
       <button type="button" onClick={() => newRequest()}>
         new request
@@ -240,9 +249,9 @@ describe("send log lines (AC-007)", () => {
       expect(screen.getByTestId("console")).toHaveTextContent("boom-pre");
     });
     await waitFor(() => {
-      expect(
-        messages("warn").some((line) => line.startsWith("[script]")),
-      ).toBe(true);
+      expect(messages("warn").some((line) => line.startsWith("[script]"))).toBe(
+        true,
+      );
     });
   });
 });

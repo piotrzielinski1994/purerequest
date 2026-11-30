@@ -6,8 +6,8 @@ import {
   type WorkspaceInternals,
 } from "@/components/workspace/workspace-context/types";
 import { extractPathParams } from "@/lib/http/path-params";
-import { log } from "@/lib/logging/log";
 import { syncParamsFromUrl, syncUrlFromParams } from "@/lib/http/query-sync";
+import { log } from "@/lib/logging/log";
 import type {
   BodyMode,
   ConfigScope,

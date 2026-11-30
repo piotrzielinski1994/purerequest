@@ -165,6 +165,8 @@ async function persist(
     .set(key, value)
     .then(() => store.save())
     .catch((error) => {
-      log.warn(`[settings] failed to persist key=${key} reason=${String(error)}`);
+      log.warn(
+        `[settings] failed to persist key=${key} reason=${String(error)}`,
+      );
     });
 }

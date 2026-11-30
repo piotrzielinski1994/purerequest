@@ -121,7 +121,10 @@ describe("import log lines (AC-008)", () => {
     renderShell({
       postmanReader: {
         pick: () =>
-          Promise.resolve({ name: "picked-dir", files: FIVE_REQUEST_COLLECTION }),
+          Promise.resolve({
+            name: "picked-dir",
+            files: FIVE_REQUEST_COLLECTION,
+          }),
       },
     });
     await screen.findByRole("region", { name: /console/i });
@@ -211,7 +214,8 @@ describe("copy-as-code log line (AC-008)", () => {
       const all = [...messages("info"), ...messages("debug")];
       expect(
         all.some(
-          (line) => line.startsWith("[export]") && line.includes("target=fetch"),
+          (line) =>
+            line.startsWith("[export]") && line.includes("target=fetch"),
         ),
       ).toBe(true);
     });

@@ -112,7 +112,8 @@ describe("workspace log lines (AC-009)", () => {
     await waitFor(() => {
       expect(
         messages("info").some(
-          (line) => line.startsWith("[workspace] loaded") && line.includes("C:/ws"),
+          (line) =>
+            line.startsWith("[workspace] loaded") && line.includes("C:/ws"),
         ),
       ).toBe(true);
     });

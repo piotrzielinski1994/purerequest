@@ -41,7 +41,9 @@ export function createTauriPostmanReader(): PostmanCollectionReader {
       if (!paths || paths.length === 0) {
         return null;
       }
-      log.info(`[import] picked kind=postman path=${paths[0]} files=${paths.length}`);
+      log.info(
+        `[import] picked kind=postman path=${paths[0]} files=${paths.length}`,
+      );
       const files: PostmanFileMap = {};
       try {
         for (const path of paths) {

@@ -1,12 +1,15 @@
 import { slugify } from "@pziel/pureui";
 import { toast } from "sonner";
 import type { WorkspaceInternals } from "@/components/workspace/workspace-context/types";
-import type { CollectionFileMap, CollectionWriter } from "@/lib/export/collection-writer";
-import { log } from "@/lib/logging/log";
 import {
   type BrunoExportRoot,
   treeToBrunoFiles,
 } from "@/lib/bruno/tree-to-bruno";
+import type {
+  CollectionFileMap,
+  CollectionWriter,
+} from "@/lib/export/collection-writer";
+import { log } from "@/lib/logging/log";
 import {
   type OpenapiExportRoot,
   treeToOpenapiDoc,
@@ -121,7 +124,13 @@ export function createExports(internals: WorkspaceInternals): ExportsApi {
         2,
       ),
     };
-    runExport("openapi", "OpenAPI document", openapiWriterRef.current, root, files);
+    runExport(
+      "openapi",
+      "OpenAPI document",
+      openapiWriterRef.current,
+      root,
+      files,
+    );
   };
 
   return { exportBruno, exportPostman, exportOpenapi };

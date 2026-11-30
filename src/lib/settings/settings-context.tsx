@@ -7,6 +7,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { log } from "@/lib/logging/log";
 import {
   type ConfigPaths,
   DEFAULT_SETTINGS,
@@ -23,7 +24,6 @@ import {
   SHORTCUT_ACTIONS,
   type ShortcutActionId,
 } from "@/lib/shortcuts/registry";
-import { log } from "@/lib/logging/log";
 import { resolveShortcuts, safeNormalize } from "@/lib/shortcuts/resolve";
 
 type SettingsContextValue = {
@@ -334,7 +334,9 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
   const saveConfigPath = useCallback(
     (kind: keyof ConfigPaths, path: string) => {
       const trimmed = path.trim();
-      log.info(`[settings] config path key=${kind} path=${trimmed || "default"}`);
+      log.info(
+        `[settings] config path key=${kind} path=${trimmed || "default"}`,
+      );
       setSettings((current) => {
         const base = current ?? DEFAULT_SETTINGS;
         const next: Settings = {
