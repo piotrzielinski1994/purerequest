@@ -1,5 +1,6 @@
 import { SETTINGS_TAB_ID } from "@/components/workspace/pane-tabs";
 import type { WorkspaceInternals } from "@/components/workspace/workspace-context/types";
+import { log } from "@/lib/logging/log";
 
 export type TabsApi = {
   closeRequest: (id: string) => void;
@@ -106,11 +107,13 @@ export function createTabs(internals: WorkspaceInternals): TabsApi {
     });
 
   const setActiveRequest = (id: string) => {
+    log.info(`[tabs] activate id=${id}`);
     setIsEditorActive(false);
     setActiveRequestId(id);
   };
 
   const requestCloseRequest = (id: string) => {
+    log.info(`[tabs] close id=${id}`);
     if (dirtyRequestIds.has(id)) {
       setPendingClose({ kind: "one", id });
       return;
@@ -119,6 +122,7 @@ export function createTabs(internals: WorkspaceInternals): TabsApi {
   };
 
   const requestCloseAll = () => {
+    log.info(`[tabs] close all count=${openRequestIds.length}`);
     const hasDirtyOpen = openRequestIds.some((id) => dirtyRequestIds.has(id));
     if (hasDirtyOpen) {
       setPendingClose({ kind: "all" });
@@ -128,6 +132,9 @@ export function createTabs(internals: WorkspaceInternals): TabsApi {
   };
 
   const requestCloseOthers = (id: string) => {
+    log.info(
+      `[tabs] close others id=${id} count=${openRequestIds.filter((openId) => openId !== id).length}`,
+    );
     if (!openRequestIds.includes(id) || openRequestIds.length <= 1) {
       return;
     }

@@ -3,6 +3,7 @@ import {
   toggleInSet,
   type WorkspaceInternals,
 } from "@/components/workspace/workspace-context/types";
+import { log } from "@/lib/logging/log";
 import { ancestorIds, findNode } from "@/lib/workspace/tree-locate";
 import {
   allFolderIds,
@@ -63,6 +64,7 @@ export function createSelection(internals: WorkspaceInternals): SelectionApi {
       setExpandedFolderIds((current) => toggleInSet(current, id));
       return;
     }
+    log.info(`[tabs] open id=${id}`);
     setOpenRequestIds((current) =>
       current.includes(id) ? current : [...current, id],
     );
@@ -92,6 +94,7 @@ export function createSelection(internals: WorkspaceInternals): SelectionApi {
     });
     selectSingle(id);
     if (node.kind === "request") {
+      log.info(`[tabs] open id=${id}`);
       setOpenRequestIds((current) =>
         current.includes(id) ? current : [...current, id],
       );
@@ -124,8 +127,10 @@ export function createSelection(internals: WorkspaceInternals): SelectionApi {
     setSelectedNodeId(null);
   };
 
-  const toggleFolder = (id: string) =>
+  const toggleFolder = (id: string) => {
+    log.debug(`[tree] toggle folder id=${id}`);
     setExpandedFolderIds((current) => toggleInSet(current, id));
+  };
 
   const collapseFolder = (id: string) =>
     setExpandedFolderIds((current) => {
@@ -145,10 +150,15 @@ export function createSelection(internals: WorkspaceInternals): SelectionApi {
       return new Set(current).add(id);
     });
 
-  const collapseAllFolders = () => setExpandedFolderIds(new Set());
+  const collapseAllFolders = () => {
+    log.info("[tree] collapse all");
+    setExpandedFolderIds(new Set());
+  };
 
-  const expandAllFolders = () =>
+  const expandAllFolders = () => {
+    log.info("[tree] expand all");
     setExpandedFolderIds(new Set(allFolderIds(tree)));
+  };
 
   return {
     selectSingle,
