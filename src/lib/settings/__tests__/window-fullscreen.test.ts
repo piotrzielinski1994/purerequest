@@ -46,6 +46,7 @@ describe("mergeSettings windowFullscreen", () => {
       activeRequestId: null,
       draftTabs: [],
       theme: { mode: "system", colors: DEFAULT_SETTINGS.theme.colors },
+      configPaths: {},
     };
 
     expect(mergeSettings(DEFAULT_SETTINGS, full)).toEqual(full);

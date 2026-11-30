@@ -19,6 +19,7 @@ import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 import { toast } from "sonner";
 import { EnvSection } from "@/components/settings/env-section";
+import { FilesSection } from "@/components/settings/files-section";
 import { ThemeSection } from "@/components/settings/theme-section";
 import {
   PANE_TABS_LIST,
@@ -183,6 +184,9 @@ export function SettingsView() {
           <TabsTrigger value="shortcuts" className={PANE_TABS_TRIGGER}>
             Shortcuts
           </TabsTrigger>
+          <TabsTrigger value="files" className={PANE_TABS_TRIGGER}>
+            Files
+          </TabsTrigger>
           <TabsTrigger value="updates" className={PANE_TABS_TRIGGER}>
             Updates
           </TabsTrigger>
@@ -198,6 +202,13 @@ export function SettingsView() {
         <ScrollArea className="h-full">
           <div className="max-w-3xl p-6">
             <ShortcutSettings />
+          </div>
+        </ScrollArea>
+      </TabsContent>
+      <TabsContent value="files" className="min-h-0 flex-1">
+        <ScrollArea className="h-full">
+          <div className="max-w-3xl p-6">
+            <FilesSection />
           </div>
         </ScrollArea>
       </TabsContent>

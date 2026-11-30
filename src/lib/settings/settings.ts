@@ -84,6 +84,15 @@ export type ThemeSettings = {
   colors: ThemeColors;
 };
 
+// Optional per-file locations for the device-syncable config files. An absent or
+// empty entry means the default file in the app data dir (theme.json /
+// keymap.json). These live in settings.json - the bootstrap file read before the
+// other two can be opened.
+export type ConfigPaths = {
+  theme?: string;
+  shortcuts?: string;
+};
+
 export type Settings = {
   version: 1;
   layouts: Partial<Record<PanelGroupKey, PanelLayout>>;
@@ -96,18 +105,25 @@ export type Settings = {
   // Unsaved "new request" draft tabs (kept across restarts; not on disk).
   draftTabs: DraftTab[];
   theme: ThemeSettings;
+  configPaths: ConfigPaths;
   workspacePath?: string;
   activeEnvironment?: string;
   // Which Settings section is shown (device-local UI state). Absent -> "theme".
   settingsSection?: SettingsSection;
 };
 
-export type SettingsSection = "theme" | "env" | "shortcuts" | "updates";
+export type SettingsSection =
+  | "theme"
+  | "env"
+  | "shortcuts"
+  | "files"
+  | "updates";
 
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   "theme",
   "env",
   "shortcuts",
+  "files",
   "updates",
 ];
 
@@ -133,6 +149,7 @@ export const DEFAULT_SETTINGS: Settings = {
   activeRequestId: null,
   draftTabs: [],
   theme: { mode: "system", colors: emptyThemeColors() },
+  configPaths: {},
 };
 
 const GROUP_KEYS: PanelGroupKey[] = ["workspace", "main", "content"];
@@ -305,6 +322,26 @@ function mergeThemeColors(value: unknown): ThemeColors {
   };
 }
 
+function mergeConfigPath(value: unknown): string | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed === "" ? undefined : trimmed;
+}
+
+function mergeConfigPaths(value: unknown): ConfigPaths {
+  if (!isRecord(value)) {
+    return {};
+  }
+  const theme = mergeConfigPath(value.theme);
+  const shortcuts = mergeConfigPath(value.shortcuts);
+  return {
+    ...(theme === undefined ? {} : { theme }),
+    ...(shortcuts === undefined ? {} : { shortcuts }),
+  };
+}
+
 function mergeTheme(defaults: ThemeSettings, partial: unknown): ThemeSettings {
   if (!isRecord(partial)) {
     return defaults;
@@ -348,6 +385,7 @@ export function mergeSettings(defaults: Settings, partial: unknown): Settings {
     activeRequestId,
     draftTabs,
     theme: mergeTheme(defaults.theme, partial.theme),
+    configPaths: mergeConfigPaths(partial.configPaths),
     workspacePath:
       typeof partial.workspacePath === "string"
         ? partial.workspacePath

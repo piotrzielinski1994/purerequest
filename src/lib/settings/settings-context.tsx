@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import {
+  type ConfigPaths,
   DEFAULT_SETTINGS,
   type DraftTab,
   type PanelGroupKey,
@@ -53,6 +54,7 @@ type SettingsContextValue = {
   saveSettingsSection: (section: SettingsSection) => void;
   saveThemeMode: (mode: ThemeMode) => void;
   saveThemeColors: (colors: ThemeColors) => void;
+  saveConfigPath: (kind: keyof ConfigPaths, path: string) => void;
 };
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -286,6 +288,33 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
     [update],
   );
 
+  // A config-file path change is saved, then everything is re-read from the new
+  // locations (an absent file falls back to the defaults). The Tauri adapter
+  // deliberately does NOT write the newly chosen file on this save, so pointing
+  // at an existing file loads its content instead of overwriting it.
+  const saveConfigPath = useCallback(
+    (kind: keyof ConfigPaths, path: string) => {
+      const trimmed = path.trim();
+      setSettings((current) => {
+        const base = current ?? DEFAULT_SETTINGS;
+        const next: Settings = {
+          ...base,
+          configPaths: {
+            ...base.configPaths,
+            [kind]: trimmed === "" ? undefined : trimmed,
+          },
+        };
+        store
+          .save(next)
+          .then(() => store.load())
+          .then(setSettings)
+          .catch(() => undefined);
+        return next;
+      });
+    },
+    [store],
+  );
+
   const value = useMemo<SettingsContextValue | null>(
     () =>
       settings === null
@@ -308,6 +337,7 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
             saveSettingsSection,
             saveThemeMode,
             saveThemeColors,
+            saveConfigPath,
           },
     [
       settings,
@@ -327,6 +357,7 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
       saveSettingsSection,
       saveThemeMode,
       saveThemeColors,
+      saveConfigPath,
     ],
   );
 
