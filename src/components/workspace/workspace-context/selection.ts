@@ -64,7 +64,7 @@ export function createSelection(internals: WorkspaceInternals): SelectionApi {
       setExpandedFolderIds((current) => toggleInSet(current, id));
       return;
     }
-    log.info(`[tabs] open id=${id}`);
+    log.info(`[tabs] open id=${id} name=${JSON.stringify(request.name)}`);
     setOpenRequestIds((current) =>
       current.includes(id) ? current : [...current, id],
     );
@@ -94,7 +94,7 @@ export function createSelection(internals: WorkspaceInternals): SelectionApi {
     });
     selectSingle(id);
     if (node.kind === "request") {
-      log.info(`[tabs] open id=${id}`);
+      log.info(`[tabs] open id=${id} name=${JSON.stringify(node.name)}`);
       setOpenRequestIds((current) =>
         current.includes(id) ? current : [...current, id],
       );

@@ -78,6 +78,11 @@ export function createTreeCrud(
   } = internals;
   const { persistTree, selectSingle, closeRequest } = deps;
 
+  const nameOf = (nodeId: string | null) =>
+    JSON.stringify(
+      nodeId === null ? "root" : (findNode(tree, nodeId)?.name ?? nodeId),
+    );
+
   // Placement for a new node: an explicit target wins; else inside a selected
   // folder (appended), else as the next sibling of a selected request, else
   // at workspace root (appended).
@@ -153,7 +158,9 @@ export function createTreeCrud(
       (request) => request.name,
     );
     const name = untitledName(existingNames);
-    log.info(`[tree] new request name=${JSON.stringify(name)}`);
+    log.info(
+      `[tree] new request name=${JSON.stringify(name)} parent=${nameOf(derivePlacement(target).parentId)}`,
+    );
     createRequestNode(
       { name, method: "GET", url: "" },
       { target, autoName: true, mode: "draft" },
@@ -240,7 +247,7 @@ export function createTreeCrud(
       );
     }
     log.info(
-      `[tree] new folder id=${id} parent=${placement.parentId ?? "root"}`,
+      `[tree] new folder id=${id} name="New Folder" parent=${nameOf(placement.parentId)}`,
     );
     setIsEditorActive(false);
     selectSingle(id);
@@ -271,7 +278,9 @@ export function createTreeCrud(
     if (topId === null) {
       return;
     }
-    log.info(`[tree] duplicated id=${id} copy=${topId}`);
+    log.info(
+      `[tree] duplicated id=${id} copy=${topId} name=${JSON.stringify(node.name)}`,
+    );
     setIsEditorActive(false);
     if (node.kind === "folder") {
       selectSingle(topId);
@@ -338,7 +347,9 @@ export function createTreeCrud(
         closeRequest(requestId);
       });
     const next = ids.reduce((acc, id) => removeNode(acc, id), tree);
-    log.info(`[tree] deleted count=${nodes.length}`);
+    log.info(
+      `[tree] deleted count=${nodes.length} names=${JSON.stringify(nodes.map((node) => node.name))}`,
+    );
     persistTree(next, "delete");
   };
 
@@ -386,7 +397,9 @@ export function createTreeCrud(
     if (next === tree) {
       return;
     }
-    log.info(`[tree] moved count=1 parent=${target.parentId ?? "root"}`);
+    log.info(
+      `[tree] moved count=1 name=${nameOf(dragId)} parent=${nameOf(target.parentId)}`,
+    );
     persistMove(next);
   };
 
@@ -396,7 +409,7 @@ export function createTreeCrud(
       return;
     }
     log.info(
-      `[tree] moved count=${dragIds.length} parent=${target.parentId ?? "root"}`,
+      `[tree] moved count=${dragIds.length} names=${JSON.stringify(dragIds.map((dragId) => findNode(tree, dragId)?.name ?? dragId))} parent=${nameOf(target.parentId)}`,
     );
     persistMove(next);
   };

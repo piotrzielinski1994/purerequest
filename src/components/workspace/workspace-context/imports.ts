@@ -46,8 +46,14 @@ export function createImports(
   } = internals;
   const { persistTree, saveEnv, createRequestNode, selectSingle } = deps;
 
-  const openCurlImport = () => setIsCurlImportOpen(true);
-  const closeCurlImport = () => setIsCurlImportOpen(false);
+  const openCurlImport = () => {
+    log.info("[import] start kind=curl");
+    setIsCurlImportOpen(true);
+  };
+  const closeCurlImport = () => {
+    log.info("[import] cancelled kind=curl");
+    setIsCurlImportOpen(false);
+  };
 
   const importCurl = (text: string): CurlParseResult => {
     const result = parseCurl(text);
