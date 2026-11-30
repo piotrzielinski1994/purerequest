@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// The Tauri settings store defaults `workspacePath` to a workspace dir under the
-// app data dir (appDataDir/workspace) when nothing is persisted yet, so a fresh
-// install has a writable workspace without the user hand-editing settings.json. A
-// persisted workspacePath always wins, with a migration from the legacy
-// appDataDir/collection default to appDataDir/workspace. We fake the plugin-store
+// The Tauri settings store defaults `configPaths.workspace` to a workspace dir
+// under the app data dir (appDataDir/workspace) when nothing is persisted yet, so
+// a fresh install has a writable workspace without the user hand-editing
+// settings.json. A persisted workspace path always wins, with a migration from
+// the legacy appDataDir/collection default to appDataDir/workspace and from the
+// legacy top-level `workspacePath` field to `configPaths.workspace`. We fake the plugin-store
 // LazyStore surface (mirroring tauri-store-theme.test.ts) AND
 // @tauri-apps/api/path's appDataDir/join.
 
@@ -67,16 +68,40 @@ beforeEach(() => {
   stores.clear();
 });
 
-describe("createTauriSettingsStore default workspacePath", () => {
-  it("should default workspacePath to appDataDir/workspace if none is persisted", async () => {
+describe("createTauriSettingsStore default workspace path", () => {
+  it("should default configPaths.workspace to appDataDir/workspace if none is persisted", async () => {
     const store = createTauriSettingsStore();
 
     const loaded = await store.load();
 
-    expect(loaded.workspacePath).toBe("/app/data/workspace");
+    expect(loaded.configPaths.workspace).toBe("/app/data/workspace");
   });
 
-  it("should keep a persisted workspacePath over the default", async () => {
+  it("should keep a persisted configPaths.workspace over the default", async () => {
+    ensureStore(SETTINGS_FILE).data.set("settings", {
+      version: 1,
+      configPaths: { workspace: "/my/own/collection" },
+    });
+    const store = createTauriSettingsStore();
+
+    const loaded = await store.load();
+
+    expect(loaded.configPaths.workspace).toBe("/my/own/collection");
+  });
+
+  it("should migrate a persisted legacy appDataDir/collection to appDataDir/workspace", async () => {
+    ensureStore(SETTINGS_FILE).data.set("settings", {
+      version: 1,
+      configPaths: { workspace: "/app/data/collection" },
+    });
+    const store = createTauriSettingsStore();
+
+    const loaded = await store.load();
+
+    expect(loaded.configPaths.workspace).toBe("/app/data/workspace");
+  });
+
+  it("should migrate a legacy top-level workspacePath into configPaths.workspace", async () => {
     ensureStore(SETTINGS_FILE).data.set("settings", {
       version: 1,
       workspacePath: "/my/own/collection",
@@ -85,18 +110,6 @@ describe("createTauriSettingsStore default workspacePath", () => {
 
     const loaded = await store.load();
 
-    expect(loaded.workspacePath).toBe("/my/own/collection");
-  });
-
-  it("should migrate a persisted legacy appDataDir/collection to appDataDir/workspace", async () => {
-    ensureStore(SETTINGS_FILE).data.set("settings", {
-      version: 1,
-      workspacePath: "/app/data/collection",
-    });
-    const store = createTauriSettingsStore();
-
-    const loaded = await store.load();
-
-    expect(loaded.workspacePath).toBe("/app/data/workspace");
+    expect(loaded.configPaths.workspace).toBe("/my/own/collection");
   });
 });

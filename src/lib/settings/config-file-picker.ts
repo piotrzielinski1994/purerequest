@@ -13,3 +13,15 @@ export async function pickConfigFile(): Promise<string | null> {
   }).catch(() => null);
   return typeof selected === "string" ? selected : null;
 }
+
+// Native single-directory picker for the workspace path. Same null contract as
+// pickConfigFile on non-Tauri hosts.
+export async function pickWorkspaceFolder(): Promise<string | null> {
+  if (!isTauri()) {
+    return null;
+  }
+  const selected = await open({ directory: true, multiple: false }).catch(
+    () => null,
+  );
+  return typeof selected === "string" ? selected : null;
+}

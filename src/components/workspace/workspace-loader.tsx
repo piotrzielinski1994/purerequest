@@ -2,11 +2,11 @@ import type { FolderPicker } from "@pziel/pureui";
 import { useEffect, useState } from "react";
 import { WorkspaceProvider } from "@/components/workspace/workspace-context";
 import { WorkspaceLayout } from "@/components/workspace/workspace-layout";
-import { logMessage } from "@/lib/logging/tauri-log-sink";
 import type { BrunoCollectionReader } from "@/lib/bruno/reader";
 import type { BrunoExportWriter } from "@/lib/bruno/writer";
 import type { HttpClient } from "@/lib/http/model";
 import type { LogStream } from "@/lib/logging/log-stream";
+import { logMessage } from "@/lib/logging/tauri-log-sink";
 import type { OpenapiReader } from "@/lib/openapi/reader";
 import type { OpenapiExportWriter } from "@/lib/openapi/writer";
 import type { PostmanCollectionReader } from "@/lib/postman/reader";
@@ -49,7 +49,7 @@ function readWorkspaceName(manifestRaw: string | undefined): string {
 }
 
 const EMPTY_LOG_LINES = [
-  '[workspace] Set "workspacePath" in settings.json to an exported workspace folder.',
+  '[workspace] Set "configPaths.workspace" in settings.json to an exported workspace folder.',
 ];
 
 export function WorkspaceLoader({
@@ -79,7 +79,7 @@ export function WorkspaceLoader({
 }) {
   const { settings, saveOpenTabs, saveDraftTabs, saveActiveEnvironment } =
     useSettings();
-  const workspacePath = settings.workspacePath;
+  const workspacePath = settings.configPaths.workspace;
   const [state, setState] = useState<LoadState>(() =>
     workspacePath
       ? {

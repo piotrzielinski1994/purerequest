@@ -11,10 +11,20 @@ the per-feature specs under [features/](features/).)
 A **workspace** is a folder on disk holding the collection tree + config. By
 default it lives in a `workspace` subfolder of the app data dir (next to
 `settings.json`), created on first write - so a fresh install is writable out of
-the box. Point the app elsewhere by hand-editing `workspacePath` in that
-`settings.json`; it loads on launch (a configured-but-empty or not-yet-created
-folder mounts a writable empty workspace, bootstrapped by the first request you
-create).
+the box. Point the app elsewhere in Settings -> Files (it writes
+`configPaths.workspace` in that `settings.json`); it loads on launch (a
+configured-but-empty or not-yet-created folder mounts a writable empty
+workspace, bootstrapped by the first request you create).
+
+## `settings.json` file locations
+
+`settings.json` also carries `configPaths` - the user-chosen locations of the
+three files/dirs the app reads besides settings: `workspace` (the workspace
+folder), `theme` (theme colors) and `keymap` (keyboard shortcuts). Each is
+optional; an absent or empty entry means the default in the app data dir
+(`workspace` / `theme.json` / `keymap.json`). Legacy shapes still load: a
+top-level `workspacePath` and a `configPaths.shortcuts` (now `keymap`) migrate
+on read.
 
 Workspace files (including auth tokens / variable values) are stored
 **plaintext** - treat a workspace folder as sensitive and gitignore secrets

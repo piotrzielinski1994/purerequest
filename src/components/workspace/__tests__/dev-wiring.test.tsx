@@ -18,7 +18,7 @@ function renderDevLoader() {
   });
   const settingsStore = createInMemorySettingsStore({
     ...DEFAULT_SETTINGS,
-    workspacePath: DEMO_WORKSPACE_PATH,
+    configPaths: { workspace: DEMO_WORKSPACE_PATH },
   });
   const httpClient = createFakeHttpClient({
     ok: true,
@@ -34,7 +34,7 @@ function renderDevLoader() {
 
 describe("dev-browser adapter wiring", () => {
   // AC-005, TC-004 - behavior: the dev adapters (in-memory fs seeded with the demo
-  // files + a settings store whose workspacePath is the demo path) make the loader
+  // files + a settings store whose workspace path is the demo path) make the loader
   // render the demo tree instead of the empty state.
   it("should render the demo tree if the loader is fed the dev adapters", async () => {
     renderDevLoader();

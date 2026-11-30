@@ -66,14 +66,14 @@ describe("SettingsView sub-tabs (AC-001)", () => {
     const { store } = await renderSettings();
     await user.click(screen.getByRole("tab", { name: /files/i }));
 
-    expect(screen.getByText(/config files/i)).toBeInTheDocument();
+    expect(screen.getByText(/file locations/i)).toBeInTheDocument();
     const saved = await store.load();
     expect(saved.settingsSection).toBe("files");
   });
 
   it("should open on the persisted Files section", async () => {
     await renderSettings("files");
-    expect(screen.getByText(/config files/i)).toBeInTheDocument();
+    expect(screen.getByText(/file locations/i)).toBeInTheDocument();
   });
 
   it("should open on the persisted section (AC-002)", async () => {

@@ -12,7 +12,7 @@ import type {
 } from "@/lib/workspace/model";
 import { authOf, emptyBody, emptyParams } from "@/lib/workspace/model";
 
-// In-memory fs key + dev-build settings `workspacePath`. The `npm run dev`
+// In-memory fs key + dev-build settings `configPaths.workspace`. The `npm run dev`
 // browser build seeds this path so the workspace renders instead of the empty
 // state (see `isDevBrowser`).
 export const DEMO_WORKSPACE_PATH = "demo";

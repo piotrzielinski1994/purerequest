@@ -14,7 +14,7 @@ import { fixtureTree } from "./fixtures";
 
 describe("SidebarTree", () => {
   // behavior: a writable but empty workspace (onTreeChange wired) shows a
-  // create-something prompt, NOT the read-only "set workspacePath" hint.
+  // create-something prompt, NOT the read-only "configPaths.workspace" hint.
   it("should show a create hint, not the settings hint, for an empty writable workspace", async () => {
     render(
       <WorkspaceProvider
@@ -25,12 +25,14 @@ describe("SidebarTree", () => {
       </WorkspaceProvider>,
     );
 
-    expect(screen.queryByText(/set "workspacePath"/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/configPaths\.workspace/i),
+    ).not.toBeInTheDocument();
     expect(screen.getByText(/no requests yet/i)).toBeInTheDocument();
   });
 
   // behavior: an empty workspace with NO onTreeChange (no path configured) still
-  // shows the read-only "set workspacePath" hint.
+  // shows the read-only "configPaths.workspace" hint.
   it("should show the settings hint for an empty read-only workspace", () => {
     render(
       <WorkspaceProvider tree={[]}>
@@ -38,7 +40,7 @@ describe("SidebarTree", () => {
       </WorkspaceProvider>,
     );
 
-    expect(screen.getByText(/set "workspacePath"/i)).toBeInTheDocument();
+    expect(screen.getByText(/configPaths\.workspace/i)).toBeInTheDocument();
   });
 
   // AC-004, TC-002 — behavior

@@ -378,9 +378,7 @@ export function SidebarTree() {
                             }}
                           >
                             {isFolder && (
-                              <div
-                                className="size-3.5 shrink-0 bg-muted animate-pulse"
-                              />
+                              <div className="size-3.5 shrink-0 bg-muted animate-pulse" />
                             )}
                             <div
                               className={cn(
@@ -452,8 +450,8 @@ export function SidebarTree() {
               <div className="flex flex-col gap-1 px-3 py-4 text-center">
                 <p className="text-sm font-medium">No workspace</p>
                 <p className="text-xs text-muted-foreground">
-                  Set "workspacePath" in settings.json to an exported workspace
-                  folder.
+                  Set "configPaths.workspace" in settings.json to an exported
+                  workspace folder.
                 </p>
               </div>
             )}
