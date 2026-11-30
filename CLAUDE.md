@@ -58,6 +58,7 @@ Don't add: one-off task context, things obvious from the code itself, or anythin
 
 ## Before committing
 
+- After every code change, rebuild the app with `npm run tauri:fast` (release, no bundle) - passing tests is not enough. On WSL2 run it, and every other `npm`/`npx`/`cargo` command, through `powershell.exe` on Windows, never in WSL: a WSL run puts Linux binaries in `node_modules` and breaks the Windows tree.
 - Check whether the change makes README.md or CLAUDE.md drift:
   - New script / removed dependency / renamed module -> update README.
   - New convention or gotcha that future-you would miss -> add to CLAUDE.md (or docs/learnings.md).
