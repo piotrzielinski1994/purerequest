@@ -142,6 +142,7 @@ describe("SettingsProvider", () => {
       activeRequestId: null,
       draftTabs: [],
       theme: DEFAULT_SETTINGS.theme,
+      configPaths: {},
     };
     const store = createInMemorySettingsStore(seeded);
 

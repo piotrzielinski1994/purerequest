@@ -24,6 +24,7 @@ describe("createInMemorySettingsStore", () => {
       activeRequestId: null,
       draftTabs: [],
       theme: DEFAULT_SETTINGS.theme,
+      configPaths: {},
     };
     const store = createInMemorySettingsStore(initial);
 
@@ -44,6 +45,7 @@ describe("createInMemorySettingsStore", () => {
       activeRequestId: null,
       draftTabs: [],
       theme: DEFAULT_SETTINGS.theme,
+      configPaths: {},
     };
 
     await store.save(saved);
@@ -66,6 +68,7 @@ describe("createInMemorySettingsStore", () => {
       activeRequestId: null,
       draftTabs: [],
       theme: DEFAULT_SETTINGS.theme,
+      configPaths: {},
     });
     await store.save({
       version: 1,
@@ -78,6 +81,7 @@ describe("createInMemorySettingsStore", () => {
       activeRequestId: null,
       draftTabs: [],
       theme: DEFAULT_SETTINGS.theme,
+      configPaths: {},
     });
 
     expect(await store.load()).toEqual({
@@ -91,6 +95,7 @@ describe("createInMemorySettingsStore", () => {
       activeRequestId: null,
       draftTabs: [],
       theme: DEFAULT_SETTINGS.theme,
+      configPaths: {},
     });
   });
 });

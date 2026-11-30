@@ -21,6 +21,7 @@ describe("mergeSettings", () => {
       activeRequestId: null,
       draftTabs: [],
       theme: { mode: "system", colors: DEFAULT_SETTINGS.theme.colors },
+      configPaths: {},
     };
 
     expect(mergeSettings(DEFAULT_SETTINGS, full)).toEqual(full);
@@ -64,6 +65,7 @@ describe("mergeSettings", () => {
       activeRequestId: null,
       draftTabs: [],
       theme: { mode: "system", colors: DEFAULT_SETTINGS.theme.colors },
+      configPaths: {},
     });
     expect(merged).not.toHaveProperty("bogus");
     expect(merged).not.toHaveProperty("extra");
@@ -219,6 +221,56 @@ describe("mergeSettings draft tabs", () => {
     expect(
       mergeSettings(DEFAULT_SETTINGS, { draftTabs: "nope" }).draftTabs,
     ).toEqual([]);
+  });
+});
+
+describe("mergeSettings settingsSection", () => {
+  it("should keep a valid Files section", () => {
+    expect(
+      mergeSettings(DEFAULT_SETTINGS, { settingsSection: "files" })
+        .settingsSection,
+    ).toBe("files");
+  });
+
+  it("should drop an unknown section", () => {
+    expect(
+      mergeSettings(DEFAULT_SETTINGS, { settingsSection: "bogus" })
+        .settingsSection,
+    ).toBeUndefined();
+  });
+});
+
+describe("mergeSettings configPaths", () => {
+  it("should default configPaths to an empty map if absent", () => {
+    expect(mergeSettings(DEFAULT_SETTINGS, {}).configPaths).toEqual({});
+  });
+
+  it("should keep configured theme and shortcuts paths, trimmed", () => {
+    const merged = mergeSettings(DEFAULT_SETTINGS, {
+      configPaths: {
+        theme: "  /custom/theme.json ",
+        shortcuts: "/custom/keymap.json",
+      },
+    });
+
+    expect(merged.configPaths).toEqual({
+      theme: "/custom/theme.json",
+      shortcuts: "/custom/keymap.json",
+    });
+  });
+
+  it("should drop empty or non-string paths", () => {
+    const merged = mergeSettings(DEFAULT_SETTINGS, {
+      configPaths: { theme: "", shortcuts: 42 },
+    });
+
+    expect(merged.configPaths).toEqual({});
+  });
+
+  it("should not throw if configPaths is garbage", () => {
+    expect(() =>
+      mergeSettings(DEFAULT_SETTINGS, { configPaths: "nope" }),
+    ).not.toThrow();
   });
 });
 

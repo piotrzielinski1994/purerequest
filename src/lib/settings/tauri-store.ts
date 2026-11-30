@@ -9,8 +9,8 @@ import {
 } from "@/lib/settings/settings";
 
 const SETTINGS_FILE = "settings.json";
-const KEYMAP_FILE = "keymap.json";
-const THEME_FILE = "theme.json";
+const DEFAULT_KEYMAP_FILE = "keymap.json";
+const DEFAULT_THEME_FILE = "theme.json";
 const SETTINGS_KEY = "settings";
 const SHORTCUTS_KEY = "shortcuts";
 const THEME_COLORS_KEY = "colors";
@@ -33,23 +33,56 @@ async function legacyDefaultWorkspacePath(): Promise<string | undefined> {
     .catch(() => undefined);
 }
 
+// A store opened at one concrete path. Paths are re-resolved on every load/save
+// so a path changed in Settings switches the file the store talks to. The plugin
+// resolves an absolute path as-is (a relative one against appDataDir), so a user
+// can point these files at an absolute location.
+type FileStore = { path: string; store: LazyStore };
+
+function resolveConfigFile(
+  override: string | undefined,
+  fallback: string,
+): string {
+  const trimmed = override?.trim();
+  return trimmed === undefined || trimmed === "" ? fallback : trimmed;
+}
+
+function openAt(current: FileStore | null, path: string): FileStore {
+  return current !== null && current.path === path
+    ? current
+    : { path, store: new LazyStore(path) };
+}
+
 export function createTauriSettingsStore(): SettingsStore {
   const settingsStore = new LazyStore(SETTINGS_FILE);
-  const keymapStore = new LazyStore(KEYMAP_FILE);
-  const themeStore = new LazyStore(THEME_FILE);
+  let keymap: FileStore | null = null;
+  let theme: FileStore | null = null;
 
   const load = async (): Promise<Settings> => {
     const persistedSettings = await settingsStore
       .get<unknown>(SETTINGS_KEY)
       .catch(() => undefined);
-    const persistedShortcuts = await keymapStore
+
+    const base = mergeSettings(DEFAULT_SETTINGS, persistedSettings);
+
+    const nextTheme = openAt(
+      theme,
+      resolveConfigFile(base.configPaths.theme, DEFAULT_THEME_FILE),
+    );
+    const nextKeymap = openAt(
+      keymap,
+      resolveConfigFile(base.configPaths.shortcuts, DEFAULT_KEYMAP_FILE),
+    );
+    theme = nextTheme;
+    keymap = nextKeymap;
+
+    const persistedShortcuts = await nextKeymap.store
       .get<unknown>(SHORTCUTS_KEY)
       .catch(() => undefined);
-    const persistedColors = await themeStore
+    const persistedColors = await nextTheme.store
       .get<unknown>(THEME_COLORS_KEY)
       .catch(() => undefined);
 
-    const base = mergeSettings(DEFAULT_SETTINGS, persistedSettings);
     const withShortcuts = mergeSettings(base, {
       ...base,
       shortcuts: persistedShortcuts,
@@ -73,6 +106,22 @@ export function createTauriSettingsStore(): SettingsStore {
 
   const save = async (settings: Settings): Promise<void> => {
     const { shortcuts, ...withoutShortcuts } = settings;
+    const nextTheme = openAt(
+      theme,
+      resolveConfigFile(settings.configPaths.theme, DEFAULT_THEME_FILE),
+    );
+    const nextKeymap = openAt(
+      keymap,
+      resolveConfigFile(settings.configPaths.shortcuts, DEFAULT_KEYMAP_FILE),
+    );
+    // A path that changed since the last read must NOT be written yet: the
+    // in-memory values came from the OLD file, so writing them would clobber the
+    // file the user just pointed at. Skip it; the caller reloads from the new
+    // location and later saves land there.
+    const themeMoved = theme !== null && theme.path !== nextTheme.path;
+    const keymapMoved = keymap !== null && keymap.path !== nextKeymap.path;
+    theme = nextTheme;
+    keymap = nextKeymap;
     // Strip the color overrides out of settings.json (they live in theme.json),
     // mirroring the keymap split - a color scheme is device-syncable on its own.
     const settingsPayload: Omit<Settings, "shortcuts"> = {
@@ -83,8 +132,12 @@ export function createTauriSettingsStore(): SettingsStore {
       },
     };
     await persist(settingsStore, SETTINGS_KEY, settingsPayload);
-    await persist(keymapStore, SHORTCUTS_KEY, shortcuts);
-    await persist(themeStore, THEME_COLORS_KEY, settings.theme.colors);
+    if (!keymapMoved) {
+      await persist(nextKeymap.store, SHORTCUTS_KEY, shortcuts);
+    }
+    if (!themeMoved) {
+      await persist(nextTheme.store, THEME_COLORS_KEY, settings.theme.colors);
+    }
   };
 
   return { load, save };
