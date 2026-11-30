@@ -24,7 +24,16 @@ Briefing for Claude Code. Read [README.md](README.md) first - setup, commands, r
 
 - **Console tab** - only request-execution output: `[pre]` / `[post]` script `console.*` (`log`/`warn`/`error` + thrown errors). Never app debug noise.
 - **Logs tab** - app debug / lifecycle: `[workspace] ...` (load/persist/move failed, picker, etc.), Tauri `log::*` from Rust, and any `[import]` / system diagnostics. The `Logs` list is filterable by `level:` / `key=value` via `filterLogLines`.
-- If you add a new `[workspace]` / `[import]` / system line, send it to `Logs` via `appendLogLine` / `logMessage` / `initialLogLines`, NOT `consoleLines` / `appendConsoleLine`. Keep `consoleLineLevel` for the console - `Logs` uses `parseLogLine` levels.
+- If you add a new `[workspace]` / `[import]` / system line, write it with `log` from `@/lib/logging/log` (file + Webview stream -> `Logs`), NOT `consoleLines` / `appendConsoleLine` and not a direct `appendLogLine` (that is the stream sink only). Keep `consoleLineLevel` for the console - `Logs` uses `parseLogLine` levels.
+
+## Logging (mandatory)
+
+- Every new or changed user action (shortcut, palette entry, button, menu, drop, window change) writes one line through `log` from `@/lib/logging/log`, at the domain function all triggers share, not per trigger.
+- Every `#[tauri::command]` logs entry, success outcome and each failure branch with `log::info!` / `log::error!`; a user cancel is `info`, never `error`.
+- Line shape: `[area] verb key=value ...`. Areas: `[app]`, `[workspace]`, `[tree]`, `[tabs]`, `[http]`, `[script]`, `[import]`, `[export]`, `[settings]`, `[shortcuts]`, `[layout]`, `[env]`, `[window]`, `[update]`. A value that can hold a space (node name) is JSON-quoted.
+- High-frequency actions (keystrokes, tree arrow navigation, panel drag, color drag) log at `debug` or not at all. `debug` reaches the file only for `purerequest_lib` (frontend lines arrive through `log_message`, so they count).
+- Never log header values, a request or response body, auth, env values or script source. URLs, methods, ids, names, counts, status and error reasons are fine.
+- Action lines never go to the Console tab - see [Console vs Logs](#console-vs-logs).
 
 ## Learning from conversation
 
