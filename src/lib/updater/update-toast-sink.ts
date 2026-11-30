@@ -1,5 +1,6 @@
 import type { UpdateToastSink } from "@pziel/pureui";
 import { toast } from "sonner";
+import { log } from "@/lib/logging/log";
 
 // One stable id keeps the whole flow on a single sonner toast: present ->
 // progress label -> Installing… -> error all update in place, and an update
@@ -24,8 +25,13 @@ export function createSonnerUpdateToastSink(): UpdateToastSink {
       return {
         progress: (label) =>
           toast(label, { id: UPDATE_TOAST_ID, duration: Infinity }),
-        installing: () =>
-          toast("Installing…", { id: UPDATE_TOAST_ID, duration: Infinity }),
+        installing: () => {
+          log.info("[update] install start");
+          return toast("Installing…", {
+            id: UPDATE_TOAST_ID,
+            duration: Infinity,
+          });
+        },
         failed: () =>
           toast.error("Update failed", {
             id: UPDATE_TOAST_ID,
