@@ -133,7 +133,9 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
   const saveWorkspacePath = useCallback(
     (path: string) => {
       const trimmed = path.trim();
-      log.info(`[settings] workspace path=${trimmed || "default"}`);
+      log.info(
+        `[settings] workspace path=${JSON.stringify(trimmed || "default")}`,
+      );
       update((base) => ({
         ...base,
         configPaths: {
@@ -335,7 +337,7 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
     (kind: keyof ConfigPaths, path: string) => {
       const trimmed = path.trim();
       log.info(
-        `[settings] config path key=${kind} path=${trimmed || "default"}`,
+        `[settings] config path key=${kind} path=${JSON.stringify(trimmed || "default")}`,
       );
       setSettings((current) => {
         const base = current ?? DEFAULT_SETTINGS;

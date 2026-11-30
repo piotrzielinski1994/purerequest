@@ -56,16 +56,9 @@ export function createTauriBrunoReader(): BrunoCollectionReader {
       if (typeof selected !== "string") {
         return null;
       }
-      log.info(`[import] picked kind=bruno path=${selected}`);
+      log.info(`[import] picked kind=bruno path=${JSON.stringify(selected)}`);
       const files: BrunoFileMap = {};
-      try {
-        await collect(selected, "", files);
-      } catch (error) {
-        log.error(
-          `[import] read failed kind=bruno path=${selected} reason=${String(error)}`,
-        );
-        return null;
-      }
+      await collect(selected, "", files);
       return { name: baseName(selected), files };
     },
   };

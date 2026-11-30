@@ -128,12 +128,12 @@ export function WorkspaceLoader({
           `[workspace] failed to read workspace: ${read.error} (${elapsed}ms)`,
         );
         log.info(
-          `[workspace] initialized empty workspace path=${workspacePath}`,
+          `[workspace] initialized empty workspace path=${JSON.stringify(workspacePath)}`,
         );
         setState(
           freshWorkspace([
             `[workspace] failed to read workspace: ${read.error} (${elapsed}ms)`,
-            `[workspace] initialized empty workspace path=${workspacePath}`,
+            `[workspace] initialized empty workspace path=${JSON.stringify(workspacePath)}`,
           ]),
         );
         return;
@@ -144,12 +144,12 @@ export function WorkspaceLoader({
           `[workspace] failed to parse workspace: ${parsed.error} (${elapsed}ms)`,
         );
         log.info(
-          `[workspace] initialized empty workspace path=${workspacePath}`,
+          `[workspace] initialized empty workspace path=${JSON.stringify(workspacePath)}`,
         );
         setState(
           freshWorkspace([
             `[workspace] failed to parse workspace: ${parsed.error} (${elapsed}ms)`,
-            `[workspace] initialized empty workspace path=${workspacePath}`,
+            `[workspace] initialized empty workspace path=${JSON.stringify(workspacePath)}`,
           ]),
         );
         return;

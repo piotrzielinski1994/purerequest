@@ -42,16 +42,11 @@ export function createTauriPostmanReader(): PostmanCollectionReader {
         return null;
       }
       log.info(
-        `[import] picked kind=postman path=${paths[0]} files=${paths.length}`,
+        `[import] picked kind=postman path=${JSON.stringify(paths[0])} files=${paths.length}`,
       );
       const files: PostmanFileMap = {};
-      try {
-        for (const path of paths) {
-          files[baseName(path)] = await readTextFile(path);
-        }
-      } catch (error) {
-        log.error(`[import] read failed kind=postman reason=${String(error)}`);
-        return null;
+      for (const path of paths) {
+        files[baseName(path)] = await readTextFile(path);
       }
       return { name: dirName(paths[0]), files };
     },
