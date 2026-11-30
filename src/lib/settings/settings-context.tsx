@@ -23,6 +23,7 @@ import {
   SHORTCUT_ACTIONS,
   type ShortcutActionId,
 } from "@/lib/shortcuts/registry";
+import { log } from "@/lib/logging/log";
 import { resolveShortcuts, safeNormalize } from "@/lib/shortcuts/resolve";
 
 type SettingsContextValue = {
@@ -104,18 +105,26 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
   );
 
   const saveConsoleHidden = useCallback(
-    (hidden: boolean) => update((base) => ({ ...base, consoleHidden: hidden })),
+    (hidden: boolean) => {
+      log.info(`[layout] console hidden=${hidden}`);
+      update((base) => ({ ...base, consoleHidden: hidden }));
+    },
     [update],
   );
 
   const saveSidebarHidden = useCallback(
-    (hidden: boolean) => update((base) => ({ ...base, sidebarHidden: hidden })),
+    (hidden: boolean) => {
+      log.info(`[layout] sidebar hidden=${hidden}`);
+      update((base) => ({ ...base, sidebarHidden: hidden }));
+    },
     [update],
   );
 
   const saveWindowFullscreen = useCallback(
-    (fullscreen: boolean) =>
-      update((base) => ({ ...base, windowFullscreen: fullscreen })),
+    (fullscreen: boolean) => {
+      log.info(`[window] fullscreen=${fullscreen}`);
+      update((base) => ({ ...base, windowFullscreen: fullscreen }));
+    },
     [update],
   );
 
@@ -124,6 +133,7 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
   const saveWorkspacePath = useCallback(
     (path: string) => {
       const trimmed = path.trim();
+      log.info(`[settings] workspace path=${trimmed || "default"}`);
       update((base) => ({
         ...base,
         configPaths: {
@@ -139,7 +149,8 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
   // default when no override exists yet), normalized + de-duplicated. An invalid
   // hotkey or a duplicate is a no-op.
   const addShortcut = useCallback(
-    (id: ShortcutActionId, hotkey: string) =>
+    (id: ShortcutActionId, hotkey: string) => {
+      log.info(`[shortcuts] add action=${id} binding=${hotkey}`);
       update((base) => {
         const normalized = safeNormalize(hotkey);
         if (normalized === null) {
@@ -153,14 +164,16 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
           ...base,
           shortcuts: { ...base.shortcuts, [id]: [...current, normalized] },
         };
-      }),
+      });
+    },
     [update],
   );
 
   // Drop one binding from the action's effective list. Removing the last one
   // leaves an empty list - the action is disabled (distinct from "no override").
   const removeShortcut = useCallback(
-    (id: ShortcutActionId, hotkey: string) =>
+    (id: ShortcutActionId, hotkey: string) => {
+      log.info(`[shortcuts] remove action=${id} binding=${hotkey}`);
       update((base) => {
         const normalized = safeNormalize(hotkey) ?? hotkey;
         const current = resolveShortcuts(base.shortcuts)[id];
@@ -171,7 +184,8 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
             [id]: current.filter((binding) => binding !== normalized),
           },
         };
-      }),
+      });
+    },
     [update],
   );
 
@@ -179,7 +193,10 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
   // de-duplicated. A no-op when the new hotkey is invalid or the old one is not
   // actually bound to the action.
   const replaceShortcut = useCallback(
-    (id: ShortcutActionId, oldHotkey: string, newHotkey: string) =>
+    (id: ShortcutActionId, oldHotkey: string, newHotkey: string) => {
+      log.info(
+        `[shortcuts] replace action=${id} from=${oldHotkey} binding=${newHotkey}`,
+      );
       update((base) => {
         const normalizedNew = safeNormalize(newHotkey);
         if (normalizedNew === null) {
@@ -202,7 +219,8 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
             ),
           },
         };
-      }),
+      });
+    },
     [update],
   );
 
@@ -212,7 +230,10 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
   // An action losing its last binding ends up disabled (`[]`), never back on the
   // default it was just robbed of.
   const overwriteShortcut = useCallback(
-    (id: ShortcutActionId, hotkey: string, oldHotkey?: string) =>
+    (id: ShortcutActionId, hotkey: string, oldHotkey?: string) => {
+      log.info(
+        `[shortcuts] overwrite action=${id} binding=${hotkey}${oldHotkey === undefined ? "" : ` from=${oldHotkey}`}`,
+      );
       update((base) => {
         const normalized = safeNormalize(hotkey);
         if (normalized === null) {
@@ -246,18 +267,21 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
           (binding, index) => next.indexOf(binding) === index,
         );
         return { ...base, shortcuts };
-      }),
+      });
+    },
     [update],
   );
 
   const resetShortcut = useCallback(
-    (id: ShortcutActionId) =>
+    (id: ShortcutActionId) => {
+      log.info(`[shortcuts] reset action=${id}`);
       update((base) => ({
         ...base,
         shortcuts: Object.fromEntries(
           Object.entries(base.shortcuts).filter(([key]) => key !== id),
         ),
-      })),
+      }));
+    },
     [update],
   );
 
@@ -288,14 +312,18 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
   );
 
   const saveThemeMode = useCallback(
-    (mode: ThemeMode) =>
-      update((base) => ({ ...base, theme: { ...base.theme, mode } })),
+    (mode: ThemeMode) => {
+      log.info(`[settings] theme mode=${mode}`);
+      update((base) => ({ ...base, theme: { ...base.theme, mode } }));
+    },
     [update],
   );
 
   const saveThemeColors = useCallback(
-    (colors: ThemeColors) =>
-      update((base) => ({ ...base, theme: { ...base.theme, colors } })),
+    (colors: ThemeColors) => {
+      log.debug("[settings] theme colors changed");
+      update((base) => ({ ...base, theme: { ...base.theme, colors } }));
+    },
     [update],
   );
 
@@ -306,6 +334,7 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
   const saveConfigPath = useCallback(
     (kind: keyof ConfigPaths, path: string) => {
       const trimmed = path.trim();
+      log.info(`[settings] config path key=${kind} path=${trimmed || "default"}`);
       setSettings((current) => {
         const base = current ?? DEFAULT_SETTINGS;
         const next: Settings = {

@@ -149,6 +149,7 @@ export function createTabs(internals: WorkspaceInternals): TabsApi {
   };
 
   const openSettings = () => {
+    log.info("[tabs] open settings");
     // Remember the pre-settings tab so Esc can return to it (only when
     // opening fresh, not re-activating from another tab).
     if (activeRequestId !== SETTINGS_TAB_ID) {
@@ -169,6 +170,7 @@ export function createTabs(internals: WorkspaceInternals): TabsApi {
     if (activeRequestId !== SETTINGS_TAB_ID) {
       return;
     }
+    log.info("[tabs] close settings");
     const others = openRequestIds.filter((id) => id !== SETTINGS_TAB_ID);
     const prior = preSettingsActiveId.current;
     const target =

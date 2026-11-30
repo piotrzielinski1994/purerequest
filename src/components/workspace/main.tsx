@@ -260,6 +260,7 @@ export function Main({
     null,
   );
   const openPalette = () => {
+    log.info("[layout] open command palette");
     setPaletteResizeTarget(
       resolveFocusedPanel(document.activeElement) ?? pointerTarget,
     );
@@ -299,6 +300,7 @@ export function Main({
       requestPanelFocus(nextHidden ? "content" : "sidebar");
     },
     "focus-sidebar": () => {
+      log.info("[layout] focus sidebar");
       // Reveal if hidden, then focus. Never hides.
       if (settings.sidebarHidden) {
         saveSidebarHidden(false);
@@ -306,6 +308,7 @@ export function Main({
       requestPanelFocus("sidebar");
     },
     "focus-toggle-sidebar": () => {
+      log.info("[layout] focus or toggle sidebar");
       // Focus-first, toggle-second: hide only when the sidebar already owns focus.
       const sidebarFocused =
         resolveFocusedPanel(document.activeElement)?.panelId === "sidebar";
@@ -373,16 +376,21 @@ export function Main({
     "export-bruno": () => exportBruno(selectedNodeId ?? undefined),
     "export-postman": () => exportPostman(selectedNodeId ?? undefined),
     "export-openapi": () => exportOpenapi(selectedNodeId ?? undefined),
-    "open-quick-open": () => setIsQuickOpenOpen(true),
+    "open-quick-open": () => {
+      log.info("[layout] open quick open");
+      setIsQuickOpenOpen(true);
+    },
     "collapse-folder": () => {
       const target = resolveFolderTarget(tree, selectedNodeId);
       if (target !== null) {
+        log.info(`[tree] collapse id=${target}`);
         collapseFolder(target);
       }
     },
     "expand-folder": () => {
       const target = resolveFolderTarget(tree, selectedNodeId);
       if (target !== null) {
+        log.info(`[tree] expand id=${target}`);
         expandFolder(target);
       }
     },
@@ -406,7 +414,10 @@ export function Main({
   // surface rather than routing through the global hotkey layer.
   const paletteRuns: Partial<Record<ShortcutActionId, () => void>> = {
     ...handlers,
-    "open-find": () => openFindOn(paletteFindTarget),
+    "open-find": () => {
+      log.info("[layout] open find");
+      openFindOn(paletteFindTarget);
+    },
   };
   const commands: PaletteCommand[] = SHORTCUT_ACTIONS.filter(
     (action) => action.id !== "open-command-palette",

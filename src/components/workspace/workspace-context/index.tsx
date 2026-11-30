@@ -57,6 +57,7 @@ import type { ScriptRunner } from "@/lib/scripts/model";
 import type { DraftTab, PanelGroupKey } from "@/lib/settings/settings";
 import { parseDotenv } from "@/lib/workspace/environment";
 import type { WriteResult } from "@/lib/workspace/fs";
+import { log } from "@/lib/logging/log";
 import type { LogLine } from "@/lib/workspace/log-line";
 import { parseLogLine } from "@/lib/workspace/log-line";
 import type { RequestNode, TreeNode } from "@/lib/workspace/model";
@@ -812,6 +813,7 @@ export function WorkspaceProvider({
       savePendingClose,
       cancelPendingClose,
       setActiveEnvironment: (name: string | null) => {
+        log.info(`[env] selected name=${name ?? "none"}`);
         setActiveEnvironmentState(name);
         onActiveEnvironmentChangeRef.current?.(name);
       },

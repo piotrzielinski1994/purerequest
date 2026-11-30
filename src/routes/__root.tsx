@@ -19,6 +19,7 @@ import { DEFAULT_SETTINGS } from "@/lib/settings/settings";
 import { SettingsProvider } from "@/lib/settings/settings-context";
 import { createTauriSettingsStore } from "@/lib/settings/tauri-store";
 import { ThemeProvider } from "@/lib/theme/theme-context";
+import { withUpdateLogging } from "@/lib/updater/update-logging";
 import { createSonnerUpdateToastSink } from "@/lib/updater/update-toast-sink";
 import { createWindowController } from "@/lib/window/window-controller";
 import { WindowFullscreenSync } from "@/lib/window/window-fullscreen-sync";
@@ -47,7 +48,7 @@ function createUpdateControllerForEnv() {
   // no plugin calls). The Tauri bindings are injected because pureui declares
   // no @tauri-apps dep.
   return isTauri()
-    ? createUpdateController({ check, relaunch })
+    ? withUpdateLogging(createUpdateController({ check, relaunch }))
     : createNoopUpdateController();
 }
 
