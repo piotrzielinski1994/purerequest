@@ -1,6 +1,7 @@
 import { slugify } from "@pziel/pureui";
 import { open } from "@tauri-apps/plugin-dialog";
 import { mkdir, writeTextFile } from "@tauri-apps/plugin-fs";
+import { log } from "@/lib/logging/log";
 
 export type CollectionFileMap = Record<string, string>;
 
@@ -28,6 +29,7 @@ export function createCollectionWriter(
           deps.writeFile(`${root}/${relPath}`, content),
         ),
       );
+      log.info(`[export] wrote dir=${root} files=${Object.keys(files).length}`);
       return true;
     },
   };

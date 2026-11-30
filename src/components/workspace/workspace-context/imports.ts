@@ -9,13 +9,14 @@ import {
   collectDotenv,
 } from "@/lib/bruno/bruno-to-tree";
 import { type CurlParseResult, parseCurl } from "@/lib/curl/parse-curl";
+import { log } from "@/lib/logging/log";
 import { openapiToTree } from "@/lib/openapi/openapi-to-tree";
 import {
   type PostmanFileMap,
   postmanToTree,
 } from "@/lib/postman/postman-to-tree";
 import { mergeDotenv } from "@/lib/workspace/environment";
-import { insertNode } from "@/lib/workspace/tree-edit";
+import { collectRequestIds, insertNode } from "@/lib/workspace/tree-edit";
 
 export type ImportsApi = {
   importCurl: (text: string) => CurlParseResult;
@@ -51,6 +52,7 @@ export function createImports(
   const importCurl = (text: string): CurlParseResult => {
     const result = parseCurl(text);
     if (!result.ok) {
+      log.warn(`[import] failed kind=curl reason=${result.error}`);
       return result;
     }
     const { method, url, headers, body, auth } = result.request;
@@ -75,6 +77,7 @@ export function createImports(
       },
       { mode: "persist" },
     );
+    log.info(`[import] done kind=curl method=${method} count=1`);
     setIsCurlImportOpen(false);
     toast("Imported request");
     return result;
@@ -83,6 +86,7 @@ export function createImports(
   const importBruno = (files: BrunoFileMap, name: string) => {
     const [root] = brunoToTree(files, name);
     if (root?.kind !== "folder" || root.children.length === 0) {
+      log.warn(`[import] empty kind=bruno name=${JSON.stringify(name)}`);
       return;
     }
     nodeCounter.current += 1;
@@ -91,12 +95,16 @@ export function createImports(
     setIsEditorActive(false);
     selectSingle(folder.id);
     persistTree(insertNode(tree, null, tree.length, folder), "import");
+    log.info(
+      `[import] done kind=bruno name=${JSON.stringify(name)} count=${collectRequestIds(folder).length}`,
+    );
     toast("Imported Bruno collection");
   };
 
   const importPostman = (files: PostmanFileMap, name: string) => {
     const [root] = postmanToTree(files, name);
     if (root?.kind !== "folder" || root.children.length === 0) {
+      log.warn(`[import] empty kind=postman name=${JSON.stringify(name)}`);
       return;
     }
     nodeCounter.current += 1;
@@ -109,12 +117,16 @@ export function createImports(
     if (collectionEnv.trim() !== "") {
       saveEnv(mergeDotenv(envText, collectionEnv));
     }
+    log.info(
+      `[import] done kind=postman name=${JSON.stringify(name)} count=${collectRequestIds(folder).length}`,
+    );
     toast("Imported Postman collection");
   };
 
   const importOpenapi = (text: string, name: string) => {
     const [root] = openapiToTree(text, name);
     if (root?.kind !== "folder" || root.children.length === 0) {
+      log.warn(`[import] empty kind=openapi name=${JSON.stringify(name)}`);
       toast("No importable operations in OpenAPI document");
       return;
     }
@@ -124,6 +136,9 @@ export function createImports(
     setIsEditorActive(false);
     selectSingle(folder.id);
     persistTree(insertNode(tree, null, tree.length, folder), "import");
+    log.info(
+      `[import] done kind=openapi name=${JSON.stringify(name)} count=${collectRequestIds(folder).length}`,
+    );
     toast("Imported OpenAPI document");
   };
 
