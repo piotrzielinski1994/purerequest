@@ -1,6 +1,7 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { readDir, readTextFile } from "@tauri-apps/plugin-fs";
 import type { BrunoFileMap } from "@/lib/bruno/bruno-to-tree";
+import { log } from "@/lib/logging/log";
 
 export type BrunoPick = { name: string; files: BrunoFileMap };
 
@@ -55,10 +56,12 @@ export function createTauriBrunoReader(): BrunoCollectionReader {
       if (typeof selected !== "string") {
         return null;
       }
+      log.info(`[import] picked kind=bruno path=${selected}`);
       const files: BrunoFileMap = {};
       try {
         await collect(selected, "", files);
-      } catch {
+      } catch (error) {
+        log.error(`[import] read failed kind=bruno path=${selected} reason=${String(error)}`);
         return null;
       }
       return { name: baseName(selected), files };

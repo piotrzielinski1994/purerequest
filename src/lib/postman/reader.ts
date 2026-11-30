@@ -1,5 +1,6 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { readTextFile } from "@tauri-apps/plugin-fs";
+import { log } from "@/lib/logging/log";
 import type { PostmanFileMap } from "@/lib/postman/postman-to-tree";
 
 export type PostmanPick = { name: string; files: PostmanFileMap };
@@ -40,12 +41,14 @@ export function createTauriPostmanReader(): PostmanCollectionReader {
       if (!paths || paths.length === 0) {
         return null;
       }
+      log.info(`[import] picked kind=postman path=${paths[0]} files=${paths.length}`);
       const files: PostmanFileMap = {};
       try {
         for (const path of paths) {
           files[baseName(path)] = await readTextFile(path);
         }
-      } catch {
+      } catch (error) {
+        log.error(`[import] read failed kind=postman reason=${String(error)}`);
         return null;
       }
       return { name: dirName(paths[0]), files };

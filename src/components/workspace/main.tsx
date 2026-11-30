@@ -163,37 +163,50 @@ export function Main({
       });
   };
 
+  const runImport = <T,>(
+    kind: string,
+    pick: () => Promise<T | null>,
+    apply: (picked: T) => void,
+  ) => {
+    log.info(`[import] start kind=${kind}`);
+    pick()
+      .then((picked) => {
+        if (picked === null) {
+          log.info(`[import] cancelled kind=${kind}`);
+          return;
+        }
+        apply(picked);
+      })
+      .catch((error) => {
+        log.error(`[import] failed kind=${kind} reason=${String(error)}`);
+      });
+  };
+
   const importBrunoCollection = () => {
     if (!reader) {
       return;
     }
-    reader.pick().then((picked) => {
-      if (picked !== null) {
-        importBruno(picked.files, picked.name);
-      }
-    });
+    runImport("bruno", reader.pick, (picked) =>
+      importBruno(picked.files, picked.name),
+    );
   };
 
   const importPostmanCollection = () => {
     if (!postmanReader) {
       return;
     }
-    postmanReader.pick().then((picked) => {
-      if (picked !== null) {
-        importPostman(picked.files, picked.name);
-      }
-    });
+    runImport("postman", postmanReader.pick, (picked) =>
+      importPostman(picked.files, picked.name),
+    );
   };
 
   const importOpenapiDocument = () => {
     if (!openapiReader) {
       return;
     }
-    openapiReader.pick().then((picked) => {
-      if (picked !== null) {
-        importOpenapi(picked.text, picked.name);
-      }
-    });
+    runImport("openapi", openapiReader.pick, (picked) =>
+      importOpenapi(picked.text, picked.name),
+    );
   };
 
   // The tree selection is the target for shortcut/palette ops; request-only ops

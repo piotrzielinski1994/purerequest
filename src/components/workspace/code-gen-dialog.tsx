@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { CodeEditor } from "@/components/workspace/code-editor";
 import { useEditorExtensions } from "@/components/workspace/use-editor-extensions";
 import { useWorkspace } from "@/components/workspace/workspace-context";
+import { log } from "@/lib/logging/log";
 import {
   CODE_TARGETS,
   type CodeTargetId,
@@ -41,6 +42,7 @@ export function CodeGenDialog() {
   const code = wire ? target.generate(wire) : "";
 
   const copy = () => {
+    log.info(`[export] copy-as-code target=${target.id}`);
     navigator.clipboard?.writeText(code);
     toast(`Copied as ${target.label}`);
     closeCodeGen();

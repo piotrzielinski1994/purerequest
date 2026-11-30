@@ -1,5 +1,6 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { readTextFile } from "@tauri-apps/plugin-fs";
+import { log } from "@/lib/logging/log";
 
 export type OpenapiPick = { name: string; text: string };
 
@@ -29,7 +30,11 @@ export function createTauriOpenapiReader(): OpenapiReader {
       if (typeof selected !== "string") {
         return null;
       }
-      const text = await readTextFile(selected).catch(() => null);
+      log.info(`[import] picked kind=openapi path=${selected}`);
+      const text = await readTextFile(selected).catch((error) => {
+        log.error(`[import] read failed kind=openapi path=${selected} reason=${String(error)}`);
+        return null;
+      });
       if (text === null) {
         return null;
       }
