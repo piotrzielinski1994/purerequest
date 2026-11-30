@@ -28,7 +28,7 @@ function createSettingsStore() {
   if (isDevBrowser()) {
     return createInMemorySettingsStore({
       ...DEFAULT_SETTINGS,
-      workspacePath: DEMO_WORKSPACE_PATH,
+      configPaths: { workspace: DEMO_WORKSPACE_PATH },
     });
   }
   return createTauriSettingsStore();

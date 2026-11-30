@@ -250,7 +250,7 @@ export type ResponseTab = "response" | "headers" | "timing" | "protocols";
 
 export type WorkspaceContextValue = {
   tree: TreeNode[];
-  // Whether edits persist to disk (a workspacePath is configured). False only
+  // Whether edits persist to disk (a workspace path is configured). False only
   // when no workspace is set at all - the sidebar then shows a read-only hint
   // instead of a create-your-first-thing prompt.
   isWorkspaceWritable: boolean;

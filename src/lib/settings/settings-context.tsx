@@ -119,8 +119,19 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
     [update],
   );
 
+  // An emptied field clears the override so the default app-data workspace (and
+  // the loader's reload on the new value) applies again.
   const saveWorkspacePath = useCallback(
-    (path: string) => update((base) => ({ ...base, workspacePath: path })),
+    (path: string) => {
+      const trimmed = path.trim();
+      update((base) => ({
+        ...base,
+        configPaths: {
+          ...base.configPaths,
+          workspace: trimmed === "" ? undefined : trimmed,
+        },
+      }));
+    },
     [update],
   );
 

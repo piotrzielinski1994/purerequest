@@ -27,7 +27,7 @@ function WorkspacePathProbe() {
   return (
     <div>
       <span data-testid="workspace-path">
-        {settings.workspacePath ?? "none"}
+        {settings.configPaths.workspace ?? "none"}
       </span>
       <button type="button" onClick={() => saveWorkspacePath("/ws/picked")}>
         save workspace path
@@ -158,7 +158,7 @@ describe("SettingsProvider saveWindowFullscreen", () => {
 
 describe("SettingsProvider saveWorkspacePath", () => {
   // AC-006, TC-006 — behavior
-  it("should set settings.workspacePath if saveWorkspacePath is called", async () => {
+  it("should set settings.configPaths.workspace if saveWorkspacePath is called", async () => {
     const user = userEvent.setup();
     const store = createInMemorySettingsStore();
 
@@ -184,7 +184,7 @@ describe("SettingsProvider saveWorkspacePath", () => {
   });
 
   // AC-006, TC-006 — side-effect-contract
-  it("should persist workspacePath via store.save if saveWorkspacePath is called", async () => {
+  it("should persist configPaths.workspace via store.save if saveWorkspacePath is called", async () => {
     const user = userEvent.setup();
     const inner = createInMemorySettingsStore({
       ...DEFAULT_SETTINGS,
@@ -208,6 +208,6 @@ describe("SettingsProvider saveWorkspacePath", () => {
     await waitFor(() => {
       expect(saveSpy).toHaveBeenCalledTimes(1);
     });
-    expect(saveSpy.mock.calls[0][0].workspacePath).toBe("/ws/picked");
+    expect(saveSpy.mock.calls[0][0].configPaths.workspace).toBe("/ws/picked");
   });
 });

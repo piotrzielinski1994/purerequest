@@ -71,7 +71,7 @@ export function createTauriSettingsStore(): SettingsStore {
     );
     const nextKeymap = openAt(
       keymap,
-      resolveConfigFile(base.configPaths.shortcuts, DEFAULT_KEYMAP_FILE),
+      resolveConfigFile(base.configPaths.keymap, DEFAULT_KEYMAP_FILE),
     );
     theme = nextTheme;
     keymap = nextKeymap;
@@ -91,17 +91,30 @@ export function createTauriSettingsStore(): SettingsStore {
       ...withShortcuts,
       theme: { mode: withShortcuts.theme.mode, colors: persistedColors },
     });
-    if (withTheme.workspacePath !== undefined) {
+    const workspace = withTheme.configPaths.workspace;
+    if (workspace !== undefined) {
       const legacy = await legacyDefaultWorkspacePath();
-      if (legacy !== undefined && withTheme.workspacePath === legacy) {
-        const migrated = await defaultWorkspacePath();
-        return migrated !== undefined
-          ? { ...withTheme, workspacePath: migrated }
-          : withTheme;
+      if (legacy === undefined || workspace !== legacy) {
+        return withTheme;
       }
-      return withTheme;
+      const migrated = await defaultWorkspacePath();
+      return migrated === undefined
+        ? withTheme
+        : {
+            ...withTheme,
+            configPaths: { ...withTheme.configPaths, workspace: migrated },
+          };
     }
-    return { ...withTheme, workspacePath: await defaultWorkspacePath() };
+    const defaultWorkspace = await defaultWorkspacePath();
+    return defaultWorkspace === undefined
+      ? withTheme
+      : {
+          ...withTheme,
+          configPaths: {
+            ...withTheme.configPaths,
+            workspace: defaultWorkspace,
+          },
+        };
   };
 
   const save = async (settings: Settings): Promise<void> => {
@@ -112,7 +125,7 @@ export function createTauriSettingsStore(): SettingsStore {
     );
     const nextKeymap = openAt(
       keymap,
-      resolveConfigFile(settings.configPaths.shortcuts, DEFAULT_KEYMAP_FILE),
+      resolveConfigFile(settings.configPaths.keymap, DEFAULT_KEYMAP_FILE),
     );
     // A path that changed since the last read must NOT be written yet: the
     // in-memory values came from the OLD file, so writing them would clobber the

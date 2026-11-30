@@ -245,26 +245,53 @@ describe("mergeSettings configPaths", () => {
     expect(mergeSettings(DEFAULT_SETTINGS, {}).configPaths).toEqual({});
   });
 
-  it("should keep configured theme and shortcuts paths, trimmed", () => {
+  it("should keep configured workspace, theme and keymap paths, trimmed", () => {
     const merged = mergeSettings(DEFAULT_SETTINGS, {
       configPaths: {
+        workspace: "  /custom/workspace ",
         theme: "  /custom/theme.json ",
-        shortcuts: "/custom/keymap.json",
+        keymap: "/custom/keymap.json",
       },
     });
 
     expect(merged.configPaths).toEqual({
+      workspace: "/custom/workspace",
       theme: "/custom/theme.json",
-      shortcuts: "/custom/keymap.json",
+      keymap: "/custom/keymap.json",
     });
   });
 
   it("should drop empty or non-string paths", () => {
     const merged = mergeSettings(DEFAULT_SETTINGS, {
-      configPaths: { theme: "", shortcuts: 42 },
+      configPaths: { theme: "", keymap: 42, workspace: "  " },
     });
 
     expect(merged.configPaths).toEqual({});
+  });
+
+  it("should migrate a legacy shortcuts path to keymap", () => {
+    const merged = mergeSettings(DEFAULT_SETTINGS, {
+      configPaths: { shortcuts: "/custom/keymap.json" },
+    });
+
+    expect(merged.configPaths).toEqual({ keymap: "/custom/keymap.json" });
+  });
+
+  it("should migrate a legacy top-level workspacePath into configPaths.workspace", () => {
+    const merged = mergeSettings(DEFAULT_SETTINGS, {
+      workspacePath: "/custom/workspace",
+    });
+
+    expect(merged.configPaths).toEqual({ workspace: "/custom/workspace" });
+  });
+
+  it("should prefer configPaths.workspace over a legacy workspacePath", () => {
+    const merged = mergeSettings(DEFAULT_SETTINGS, {
+      workspacePath: "/legacy/workspace",
+      configPaths: { workspace: "/new/workspace" },
+    });
+
+    expect(merged.configPaths.workspace).toBe("/new/workspace");
   });
 
   it("should not throw if configPaths is garbage", () => {

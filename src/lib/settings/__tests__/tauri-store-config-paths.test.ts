@@ -70,7 +70,7 @@ describe("createTauriSettingsStore configurable config paths (load)", () => {
   it("should read theme colors and shortcuts from the configured paths", async () => {
     ensureStore(SETTINGS_FILE).data.set("settings", {
       ...DEFAULT_SETTINGS,
-      configPaths: { theme: CUSTOM_THEME, shortcuts: CUSTOM_KEYMAP },
+      configPaths: { theme: CUSTOM_THEME, keymap: CUSTOM_KEYMAP },
     });
     ensureStore(CUSTOM_THEME).data.set("colors", seededColors);
     ensureStore(CUSTOM_KEYMAP).data.set("shortcuts", {
@@ -81,7 +81,7 @@ describe("createTauriSettingsStore configurable config paths (load)", () => {
 
     expect(loaded.configPaths).toEqual({
       theme: CUSTOM_THEME,
-      shortcuts: CUSTOM_KEYMAP,
+      keymap: CUSTOM_KEYMAP,
     });
     expect(loaded.theme.colors).toEqual(seededColors);
     expect(loaded.shortcuts).toEqual({ "toggle-console": ["Mod+J"] });
@@ -102,7 +102,7 @@ describe("createTauriSettingsStore configurable config paths (load)", () => {
   it("should start from the defaults when the configured file does not exist", async () => {
     ensureStore(SETTINGS_FILE).data.set("settings", {
       ...DEFAULT_SETTINGS,
-      configPaths: { theme: CUSTOM_THEME, shortcuts: CUSTOM_KEYMAP },
+      configPaths: { theme: CUSTOM_THEME, keymap: CUSTOM_KEYMAP },
     });
 
     const loaded = await createTauriSettingsStore().load();
@@ -116,7 +116,7 @@ describe("createTauriSettingsStore configurable config paths (save)", () => {
   it("should write colors and shortcuts into the configured files", async () => {
     ensureStore(SETTINGS_FILE).data.set("settings", {
       ...DEFAULT_SETTINGS,
-      configPaths: { theme: CUSTOM_THEME, shortcuts: CUSTOM_KEYMAP },
+      configPaths: { theme: CUSTOM_THEME, keymap: CUSTOM_KEYMAP },
     });
     const store = createTauriSettingsStore();
     await store.load();
@@ -125,7 +125,7 @@ describe("createTauriSettingsStore configurable config paths (save)", () => {
       ...DEFAULT_SETTINGS,
       theme: { mode: "dark", colors: seededColors },
       shortcuts: { "toggle-console": ["Mod+J"] },
-      configPaths: { theme: CUSTOM_THEME, shortcuts: CUSTOM_KEYMAP },
+      configPaths: { theme: CUSTOM_THEME, keymap: CUSTOM_KEYMAP },
     });
 
     expect(ensureStore(CUSTOM_THEME).data.get("colors")).toEqual(seededColors);
@@ -140,7 +140,7 @@ describe("createTauriSettingsStore configurable config paths (save)", () => {
 
     await store.save({
       ...DEFAULT_SETTINGS,
-      configPaths: { theme: CUSTOM_THEME, shortcuts: CUSTOM_KEYMAP },
+      configPaths: { theme: CUSTOM_THEME, keymap: CUSTOM_KEYMAP },
     });
 
     const persisted = ensureStore(SETTINGS_FILE).data.get("settings") as
@@ -148,7 +148,7 @@ describe("createTauriSettingsStore configurable config paths (save)", () => {
       | undefined;
     expect(persisted?.configPaths).toEqual({
       theme: CUSTOM_THEME,
-      shortcuts: CUSTOM_KEYMAP,
+      keymap: CUSTOM_KEYMAP,
     });
   });
 

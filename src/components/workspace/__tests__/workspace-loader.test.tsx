@@ -40,7 +40,8 @@ function renderLoader(
 ) {
   const settingsStore = createInMemorySettingsStore({
     ...DEFAULT_SETTINGS,
-    workspacePath,
+    configPaths:
+      workspacePath === undefined ? {} : { workspace: workspacePath },
     ...extraSettings,
   });
   const fs = createInMemoryWorkspaceFs(workspaces);
@@ -109,7 +110,9 @@ describe("WorkspaceLoader", () => {
     renderLoader("/ws/missing", {});
 
     expect(await screen.findByText(/no requests yet/i)).toBeInTheDocument();
-    expect(screen.queryByText(/set "workspacePath"/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/configPaths\.workspace/i),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("tree", { name: /collection/i }),
     ).toBeInTheDocument();
@@ -142,7 +145,7 @@ describe("WorkspaceLoader", () => {
     const workspaces: Record<string, FileMap> = {};
     const settingsStore = createInMemorySettingsStore({
       ...DEFAULT_SETTINGS,
-      workspacePath: "/ws/fresh",
+      configPaths: { workspace: "/ws/fresh" },
     });
     const fs = createInMemoryWorkspaceFs(workspaces);
     render(
@@ -230,7 +233,7 @@ describe("WorkspaceLoader", () => {
     };
     const settingsStore = createInMemorySettingsStore({
       ...DEFAULT_SETTINGS,
-      workspacePath: "/ws/demo",
+      configPaths: { workspace: "/ws/demo" },
     });
     const fs = createInMemoryWorkspaceFs({
       "/ws/demo": serialize(sampleTree, "Demo"),
@@ -272,7 +275,9 @@ describe("WorkspaceLoader", () => {
     expect(await screen.findByText("Good Request")).toBeInTheDocument();
     const logsButton = await screen.findByRole("button", { name: /Logs/ });
     await user.click(logsButton);
-    const logsList = await screen.findByRole("list", { name: /Application logs/ });
+    const logsList = await screen.findByRole("list", {
+      name: /Application logs/,
+    });
     expect(logsList.textContent).toMatch(/skipped malformed file/i);
     expect(await screen.findByText(/broken\.req\.json/)).toBeInTheDocument();
   });

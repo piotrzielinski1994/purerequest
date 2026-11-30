@@ -84,13 +84,14 @@ export type ThemeSettings = {
   colors: ThemeColors;
 };
 
-// Optional per-file locations for the device-syncable config files. An absent or
-// empty entry means the default file in the app data dir (theme.json /
-// keymap.json). These live in settings.json - the bootstrap file read before the
-// other two can be opened.
+// Optional user locations for the workspace folder and the device-syncable
+// config files. An absent or empty entry means the default in the app data dir
+// (workspace / theme.json / keymap.json). These live in settings.json - the
+// bootstrap file read before any of the others can be opened.
 export type ConfigPaths = {
+  workspace?: string;
   theme?: string;
-  shortcuts?: string;
+  keymap?: string;
 };
 
 export type Settings = {
@@ -106,7 +107,6 @@ export type Settings = {
   draftTabs: DraftTab[];
   theme: ThemeSettings;
   configPaths: ConfigPaths;
-  workspacePath?: string;
   activeEnvironment?: string;
   // Which Settings section is shown (device-local UI state). Absent -> "theme".
   settingsSection?: SettingsSection;
@@ -330,15 +330,20 @@ function mergeConfigPath(value: unknown): string | undefined {
   return trimmed === "" ? undefined : trimmed;
 }
 
-function mergeConfigPaths(value: unknown): ConfigPaths {
-  if (!isRecord(value)) {
-    return {};
-  }
-  const theme = mergeConfigPath(value.theme);
-  const shortcuts = mergeConfigPath(value.shortcuts);
+function mergeConfigPaths(
+  value: unknown,
+  legacyWorkspace: unknown,
+): ConfigPaths {
+  const record = isRecord(value) ? value : {};
+  const workspace =
+    mergeConfigPath(record.workspace) ?? mergeConfigPath(legacyWorkspace);
+  const theme = mergeConfigPath(record.theme);
+  const keymap =
+    mergeConfigPath(record.keymap) ?? mergeConfigPath(record.shortcuts);
   return {
+    ...(workspace === undefined ? {} : { workspace }),
     ...(theme === undefined ? {} : { theme }),
-    ...(shortcuts === undefined ? {} : { shortcuts }),
+    ...(keymap === undefined ? {} : { keymap }),
   };
 }
 
@@ -385,11 +390,9 @@ export function mergeSettings(defaults: Settings, partial: unknown): Settings {
     activeRequestId,
     draftTabs,
     theme: mergeTheme(defaults.theme, partial.theme),
-    configPaths: mergeConfigPaths(partial.configPaths),
-    workspacePath:
-      typeof partial.workspacePath === "string"
-        ? partial.workspacePath
-        : defaults.workspacePath,
+    // A top-level `workspacePath` (pre-configPaths) migrates into
+    // `configPaths.workspace` unless that already holds a path.
+    configPaths: mergeConfigPaths(partial.configPaths, partial.workspacePath),
     activeEnvironment:
       typeof partial.activeEnvironment === "string"
         ? partial.activeEnvironment
