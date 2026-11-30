@@ -127,11 +127,13 @@ export function WorkspaceLoader({
         log.warn(
           `[workspace] failed to read workspace: ${read.error} (${elapsed}ms)`,
         );
-        log.info(`[workspace] initialized empty workspace at ${workspacePath}`);
+        log.info(
+          `[workspace] initialized empty workspace path=${workspacePath}`,
+        );
         setState(
           freshWorkspace([
             `[workspace] failed to read workspace: ${read.error} (${elapsed}ms)`,
-            `[workspace] initialized empty workspace at ${workspacePath}`,
+            `[workspace] initialized empty workspace path=${workspacePath}`,
           ]),
         );
         return;
@@ -141,11 +143,13 @@ export function WorkspaceLoader({
         log.warn(
           `[workspace] failed to parse workspace: ${parsed.error} (${elapsed}ms)`,
         );
-        log.info(`[workspace] initialized empty workspace at ${workspacePath}`);
+        log.info(
+          `[workspace] initialized empty workspace path=${workspacePath}`,
+        );
         setState(
           freshWorkspace([
             `[workspace] failed to parse workspace: ${parsed.error} (${elapsed}ms)`,
-            `[workspace] initialized empty workspace at ${workspacePath}`,
+            `[workspace] initialized empty workspace path=${workspacePath}`,
           ]),
         );
         return;

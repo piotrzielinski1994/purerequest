@@ -20,6 +20,7 @@ export function createTabs(internals: WorkspaceInternals): TabsApi {
     openRequestIds,
     activeRequestId,
     dirtyRequestIds,
+    requestsById,
     preSettingsActiveId,
     setOpenRequestIds,
     setActiveRequestId,
@@ -29,6 +30,9 @@ export function createTabs(internals: WorkspaceInternals): TabsApi {
     setIsEditorActive,
     setPendingClose,
   } = internals;
+
+  const nameOf = (id: string) =>
+    JSON.stringify(requestsById.get(id)?.name ?? id);
 
   const closeRequest = (id: string) => {
     setOpenRequestIds((current) => {
@@ -107,13 +111,13 @@ export function createTabs(internals: WorkspaceInternals): TabsApi {
     });
 
   const setActiveRequest = (id: string) => {
-    log.info(`[tabs] activate id=${id}`);
+    log.info(`[tabs] activate id=${id} name=${nameOf(id)}`);
     setIsEditorActive(false);
     setActiveRequestId(id);
   };
 
   const requestCloseRequest = (id: string) => {
-    log.info(`[tabs] close id=${id}`);
+    log.info(`[tabs] close id=${id} name=${nameOf(id)} count=1`);
     if (dirtyRequestIds.has(id)) {
       setPendingClose({ kind: "one", id });
       return;
@@ -133,7 +137,7 @@ export function createTabs(internals: WorkspaceInternals): TabsApi {
 
   const requestCloseOthers = (id: string) => {
     log.info(
-      `[tabs] close others id=${id} count=${openRequestIds.filter((openId) => openId !== id).length}`,
+      `[tabs] close others id=${id} name=${nameOf(id)} count=${openRequestIds.filter((openId) => openId !== id).length}`,
     );
     if (!openRequestIds.includes(id) || openRequestIds.length <= 1) {
       return;

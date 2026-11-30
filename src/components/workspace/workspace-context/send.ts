@@ -11,7 +11,7 @@ import {
 } from "@/lib/scripts/script-context";
 import { resolveVarWriteTarget, setNodeVar } from "@/lib/scripts/var-write";
 import { parseDotenv, setDotenvValue } from "@/lib/workspace/environment";
-import type { RequestNode } from "@/lib/workspace/model";
+import { type RequestNode, requestHttpVersion } from "@/lib/workspace/model";
 import {
   resolveConfig,
   resolveProcessEnv,
@@ -63,7 +63,9 @@ export function createSend(
     });
     const foldedEnv = resolveProcessEnv(tree, id, processEnv);
     const label = `name=${JSON.stringify(node.name)}`;
-    log.info(`[http] send method=${node.method} ${label}`);
+    log.info(
+      `[http] send method=${node.method} ${label} version=${requestHttpVersion(node)}`,
+    );
     const generation = (sendGeneration.current.get(id) ?? 0) + 1;
     sendGeneration.current.set(id, generation);
     setResponseStates((current) =>

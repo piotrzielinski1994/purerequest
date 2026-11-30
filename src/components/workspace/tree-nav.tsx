@@ -1,5 +1,6 @@
 import { type Hotkey, matchesKeyboardEvent } from "@tanstack/hotkeys";
 import { createContext, useContext } from "react";
+import { log } from "@/lib/logging/log";
 
 // The configurable "open context menu" shortcut (default Shift+F10) and the
 // dedicated ContextMenu key are the keyboard equivalents of a right-click.
@@ -21,6 +22,7 @@ export function openContextMenuOnKey(
   if (!isMenuKey) {
     return false;
   }
+  log.info("[layout] open context menu");
   const el = event.currentTarget as HTMLElement;
   const rect = el.getBoundingClientRect();
   event.preventDefault();
