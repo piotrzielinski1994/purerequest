@@ -57,8 +57,13 @@ h3-quinn = "0.0.10"
 aes = "0.9.1"
 ring = "0.17.14"
 chacha20 = "0.10.1"
+qbsdiff = "1"
+sha2 = "0.10"
+minisign-verify = "0.2"
+base64 = "0.22"
 
 [dev-dependencies]
 wiremock = "0.6"
 rcgen = "0.13"
 flate2 = "1"
+tempfile = "3"
