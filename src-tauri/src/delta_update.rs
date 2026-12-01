@@ -315,6 +315,7 @@ pub async fn update_check(app: tauri::AppHandle) -> Result<Option<UpdateSummary>
 }
 
 async fn install_update(app: &tauri::AppHandle) -> Result<(), String> {
+    log::info!("[update] install requested");
     let update = find_update(app)
         .await?
         .ok_or_else(|| "no update available".to_string())?;
@@ -367,6 +368,7 @@ async fn install_update(app: &tauri::AppHandle) -> Result<(), String> {
 pub async fn update_install(app: tauri::AppHandle) -> Result<(), String> {
     install_update(&app)
         .await
+        .inspect(|_| log::info!("[update] install done"))
         .inspect_err(|error| log::error!("[update] install failed reason={error:?}"))
 }
 
@@ -858,5 +860,68 @@ mod tests {
                 assert!(!line.contains(secret.as_str()), "line leaks signature or key text: {line}");
             }
         }
+    }
+
+    // AC-008 - behavior + side-effect-contract: deltas.json for another release is an info miss.
+    #[tokio::test]
+    async fn should_log_an_info_miss_and_use_the_full_download_if_deltas_json_is_for_another_version() {
+        let s = Scenario::new("ac008-version", Base::Running).await;
+        let mut other: serde_json::Value =
+            serde_json::from_slice(&s.manifest_bytes(&s.patch, &hex_sha256(&s.new))).unwrap();
+        other["version"] = serde_json::json!(format!("9.9.9-{}", s.marker));
+        s.serve_manifest(serde_json::to_vec(&other).unwrap()).await;
+
+        let outcome = s.obtain().await;
+
+        s.assert_full_download_with_one_reason(outcome, Level::Info, "manifest_version");
+    }
+
+    // AC-005, AC-008 - behavior + side-effect-contract: a manifest without an entry for the resolved artifact is an info miss.
+    #[tokio::test]
+    async fn should_log_an_info_miss_and_use_the_full_download_if_no_entry_names_the_resolved_artifact() {
+        let mut s = Scenario::new("ac008-entry", Base::Running).await;
+        s.offer.download_url = s.offer.download_url.replace(NSIS, MSI);
+        s.serve_manifest(s.manifest_bytes(&s.patch, &hex_sha256(&s.new))).await;
+
+        let outcome = s.obtain().await;
+
+        s.assert_full_download_with_one_reason(outcome, Level::Info, "no_entry");
+    }
+
+    // AC-008 - behavior + side-effect-contract: a deltas.json HTTP error other than 404 is a warn error.
+    #[tokio::test]
+    async fn should_warn_and_use_the_full_download_if_deltas_json_returns_500() {
+        let s = Scenario::new("ac008-status", Base::Running).await;
+        s.serve("deltas.json", ResponseTemplate::new(500), 1).await;
+
+        let outcome = s.obtain().await;
+
+        s.assert_full_download_with_one_reason(outcome, Level::Warn, "manifest_status");
+    }
+
+    // AC-008 - behavior + side-effect-contract: when the full download fails too, the error reaches the caller with one error line.
+    #[tokio::test]
+    async fn should_return_the_error_and_log_it_if_the_full_download_fails_after_a_miss() {
+        let s = Scenario::new("ac008-full", Base::Empty).await;
+        let progress = |_: u64, _: Option<u64>| {};
+
+        let result = obtain_artifact(
+            &s.offer,
+            &s.pubkey,
+            &s.cache,
+            &reqwest::Client::new(),
+            &progress,
+            || async { Err::<Vec<u8>, String>("connection reset".to_string()) },
+        )
+        .await;
+
+        assert_eq!(result, Err("connection reset".to_string()));
+        let errors: Vec<(Level, String)> = s
+            .lines()
+            .into_iter()
+            .filter(|(level, _)| *level == Level::Error)
+            .collect();
+        assert_eq!(errors.len(), 1, "expected one error line, got {errors:?}");
+        assert!(errors[0].1.contains("connection reset"), "got {errors:?}");
     }
 }
