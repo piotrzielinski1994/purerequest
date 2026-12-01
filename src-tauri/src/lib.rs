@@ -6,6 +6,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
 
+mod delta_update;
 mod dissect;
 mod hpack;
 mod logging;
@@ -461,7 +462,9 @@ pub fn run() {
             send_http_request,
             cancel_http_request,
             logging::log_message,
-            read_workspace
+            read_workspace,
+            delta_update::update_check,
+            delta_update::update_install
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

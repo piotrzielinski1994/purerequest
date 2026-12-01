@@ -39,7 +39,7 @@ impl Log for CaptureLogger {
     fn flush(&self) {}
 }
 
-fn capture() {
+pub(crate) fn capture() {
     static INSTALLED: OnceLock<()> = OnceLock::new();
     INSTALLED.get_or_init(|| {
         let _ = log::set_logger(&LOGGER);
@@ -47,11 +47,11 @@ fn capture() {
     });
 }
 
-fn records() -> Vec<(Level, String)> {
+pub(crate) fn records() -> Vec<(Level, String)> {
     RECORDS.lock().unwrap().clone()
 }
 
-fn unique(label: &str) -> String {
+pub(crate) fn unique(label: &str) -> String {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
