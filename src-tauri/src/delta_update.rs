@@ -12,6 +12,7 @@ const VERSION_FILE: &str = "version";
 const CACHE_DIR: &str = "updates";
 const USER_AGENT: &str = "purerequest-updater";
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
+const READ_TIMEOUT: Duration = Duration::from_secs(60);
 const NOT_FOUND: u16 = 404;
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -336,6 +337,7 @@ async fn install_update(app: &tauri::AppHandle) -> Result<(), String> {
     let client = reqwest::Client::builder()
         .user_agent(USER_AGENT)
         .connect_timeout(CONNECT_TIMEOUT)
+        .read_timeout(READ_TIMEOUT)
         .build()
         .map_err(|error| error.to_string())?;
     let emit = |downloaded: u64, total: Option<u64>| {
