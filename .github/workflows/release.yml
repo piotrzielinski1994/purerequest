@@ -83,3 +83,43 @@ jobs:
           releaseDraft: ${{ needs.decide.outputs.draft == 'true' }}
           prerelease: ${{ needs.decide.outputs.prerelease == 'true' }}
           args: ${{ matrix.args }}
+
+  deltas:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick base release
+        id: base
+        run: |
+          BASE=$(gh release list --exclude-drafts --exclude-pre-releases --limit 50 --json tagName --jq '.[].tagName' | grep -vx "$TAG" | head -n 1 || true)
+          echo "tag=$BASE" >> "$GITHUB_OUTPUT"
+
+      - name: Download base and new release assets
+        if: steps.base.outputs.tag != ''
+        run: |
+          gh release download "${{ steps.base.outputs.tag }}" --dir old
+          gh release download "$TAG" --dir new
+
+      - name: Install Rust stable
+        if: steps.base.outputs.tag != ''
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Generate patches
+        if: steps.base.outputs.tag != ''
+        run: cargo run --release --manifest-path src-tauri/patchgen/Cargo.toml -- --old old --new new --out deltas
+
+      - name: Upload patches
+        if: steps.base.outputs.tag != ''
+        run: |
+          if [ -f deltas/deltas.json ]; then
+            gh release upload "$TAG" deltas/* --clobber
+          else
+            echo "no patches generated"
+          fi
