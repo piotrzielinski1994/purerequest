@@ -19,6 +19,7 @@ const ACTION_IDS: ShortcutActionId[] = [
   "focus-sidebar",
   "focus-toggle-sidebar",
   "toggle-theme",
+  "toggle-fullscreen",
   "next-request",
   "prev-request",
   "close-request",

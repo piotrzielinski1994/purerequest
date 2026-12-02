@@ -36,6 +36,8 @@ import {
   type ShortcutActionId,
 } from "@/lib/shortcuts/registry";
 import { useEffectiveShortcuts } from "@/lib/shortcuts/use-effective-shortcuts";
+import { toggleFullscreen } from "@/lib/window/toggle-fullscreen";
+import { useWindowController } from "@/lib/window/window-controller-context";
 import { buildQuickOpenEntries } from "@/lib/workspace/quick-open";
 import { resolveFolderTarget } from "@/lib/workspace/tree-select";
 
@@ -71,6 +73,7 @@ export function Main({
     saveWorkspacePath,
     saveThemeMode,
   } = useSettings();
+  const windowController = useWindowController();
   const {
     tree,
     openRequestIds,
@@ -323,6 +326,7 @@ export function Main({
       requestPanelFocus("sidebar");
     },
     "toggle-theme": toggleTheme,
+    "toggle-fullscreen": () => void toggleFullscreen(windowController),
     "next-request": () => stepRequest(1),
     "prev-request": () => stepRequest(-1),
     "close-request": () => {
