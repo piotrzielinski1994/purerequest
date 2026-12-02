@@ -18,6 +18,7 @@ import { ThemeProvider } from "@/lib/theme/theme-context";
 import { createUpdateControllerForEnv } from "@/lib/updater/update-controller-for-env";
 import { createSonnerUpdateToastSink } from "@/lib/updater/update-toast-sink";
 import { createWindowController } from "@/lib/window/window-controller";
+import { WindowControllerProvider } from "@/lib/window/window-controller-context";
 import { WindowFullscreenSync } from "@/lib/window/window-fullscreen-sync";
 import { DEMO_WORKSPACE_PATH } from "@/lib/workspace/demo-seed";
 
@@ -49,16 +50,21 @@ function RootLayout() {
   return (
     <SettingsProvider store={settingsStore}>
       <WindowFullscreenSync controller={windowController} />
-      <ThemeProvider>
-        <UpdaterProvider
-          controller={updateController}
-          getVersion={getAppVersion}
-        >
-          <UpdateChecker controller={updateController} sink={updateToastSink} />
-          <Outlet />
-          <Toaster />
-        </UpdaterProvider>
-      </ThemeProvider>
+      <WindowControllerProvider controller={windowController}>
+        <ThemeProvider>
+          <UpdaterProvider
+            controller={updateController}
+            getVersion={getAppVersion}
+          >
+            <UpdateChecker
+              controller={updateController}
+              sink={updateToastSink}
+            />
+            <Outlet />
+            <Toaster />
+          </UpdaterProvider>
+        </ThemeProvider>
+      </WindowControllerProvider>
     </SettingsProvider>
   );
 }

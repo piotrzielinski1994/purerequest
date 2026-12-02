@@ -6,6 +6,7 @@ export type ShortcutActionId =
   | "focus-sidebar"
   | "focus-toggle-sidebar"
   | "toggle-theme"
+  | "toggle-fullscreen"
   | "next-request"
   | "prev-request"
   | "close-request"
@@ -104,6 +105,12 @@ export const SHORTCUT_ACTIONS: readonly ShortcutAction[] = [
     name: "Toggle theme",
     description: "Cycle the theme: light, dark, system.",
     defaultHotkey: "Mod+Shift+L",
+  },
+  {
+    id: "toggle-fullscreen",
+    name: "Toggle fullscreen",
+    description: "Enter or leave fullscreen.",
+    defaultHotkey: "F11",
   },
   {
     id: "next-request",
