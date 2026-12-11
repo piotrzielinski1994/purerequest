@@ -1,3 +1,4 @@
+import { PANE_ACTION_IDS, PANE_SHORTCUT_ACTIONS } from "@pziel/pureui";
 import { formatForDisplay } from "@tanstack/hotkeys";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -51,9 +52,17 @@ const CONTEXT_SCOPED_IDS = new Set<string>([
   "open-context-menu",
 ]);
 
+// Focus-pane / close-pane commands only make sense with 2+ panes, so the palette lists them only
+// then (the split commands are always listed).
+const MULTI_PANE_IDS = new Set<string>(
+  PANE_ACTION_IDS.filter((id) => !id.startsWith("split-")),
+);
+
 const PALETTE_ACTIONS = SHORTCUT_ACTIONS.filter(
   (action) =>
-    action.id !== "open-command-palette" && !CONTEXT_SCOPED_IDS.has(action.id),
+    action.id !== "open-command-palette" &&
+    !CONTEXT_SCOPED_IDS.has(action.id) &&
+    !MULTI_PANE_IDS.has(action.id),
 );
 
 describe("command palette open/close (Mod+K)", () => {
@@ -95,6 +104,34 @@ describe("command palette open/close (Mod+K)", () => {
       (a) => a.id === "open-command-palette",
     )!;
     expect(within(dialog).queryByText(palette.name)).not.toBeInTheDocument();
+  });
+});
+
+describe("command palette Panes group", () => {
+  it("should list focus/close pane commands under Panes only once a second pane exists", async () => {
+    const user = userEvent.setup();
+    renderShell("req-profile");
+    await screen.findByRole("region", { name: /console/i });
+    const name = (id: string) =>
+      PANE_SHORTCUT_ACTIONS.find((action) => action.id === id)!.name;
+
+    await user.keyboard("{Control>}k{/Control}");
+    let dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Panes")).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText(name("close-pane")),
+    ).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByText(name("split-pane-right")));
+    await waitFor(() => {
+      expect(screen.getAllByRole("region", { name: "Pane" })).toHaveLength(2);
+    });
+
+    await user.keyboard("{Control>}k{/Control}");
+    dialog = await screen.findByRole("dialog");
+    for (const id of MULTI_PANE_IDS) {
+      expect(within(dialog).getByText(name(id))).toBeInTheDocument();
+    }
   });
 });
 

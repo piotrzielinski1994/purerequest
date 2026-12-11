@@ -1,3 +1,4 @@
+import { useIsPaneFocused } from "@pziel/pureui";
 import { useEffect, useRef, useState } from "react";
 import { EditableKeyValueTable } from "@/components/workspace/editable-key-value-table";
 import { useWorkspace } from "@/components/workspace/workspace-context";
@@ -29,7 +30,12 @@ export function EnvSection() {
   }, [serialized, saveEnv]);
 
   const isDirty = serialized !== envText;
+  // Only the focused pane's Settings owns the active-editor seam (Cmd+S, close-confirm).
+  const isPaneFocused = useIsPaneFocused();
   useEffect(() => {
+    if (!isPaneFocused) {
+      return;
+    }
     registerActiveEditor({
       scope: { kind: "env" },
       isDirty,
@@ -37,7 +43,7 @@ export function EnvSection() {
       save: () => saveRef.current(),
     });
     return () => registerActiveEditor(null);
-  }, [isDirty, registerActiveEditor]);
+  }, [isDirty, isPaneFocused, registerActiveEditor]);
 
   return <EditableKeyValueTable rows={rows} onChange={setRows} />;
 }

@@ -1,3 +1,5 @@
+import { PANE_SHORTCUT_ACTIONS, type PaneActionId } from "@pziel/pureui";
+
 export type ShortcutActionId =
   | "open-settings"
   | "close-settings"
@@ -37,6 +39,7 @@ export type ShortcutActionId =
   | "expand-all-folders"
   | "panel-shrink"
   | "panel-expand"
+  | PaneActionId
   | "tree-nav-down"
   | "tree-nav-up"
   | "tree-nav-first"
@@ -300,6 +303,7 @@ export const SHORTCUT_ACTIONS: readonly ShortcutAction[] = [
     description: "Shrink the focused panel (sidebar or console).",
     defaultHotkey: "Mod+Alt+-",
   },
+  ...PANE_SHORTCUT_ACTIONS,
   {
     id: "tree-nav-down",
     name: "Tree: next row",

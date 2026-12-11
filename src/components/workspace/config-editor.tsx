@@ -1,4 +1,5 @@
 import { jsonLanguage } from "@codemirror/lang-json";
+import { useIsPaneFocused } from "@pziel/pureui";
 import type { JSONSchema7 } from "json-schema";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CodeEditor } from "@/components/workspace/code-editor";
@@ -97,6 +98,8 @@ export function RawJsonEditor<T>({
   candidates?: TokenCandidate[];
 }) {
   const { registerActiveEditor } = useWorkspace();
+  // Only the focused pane's editor owns the active-editor seam (Cmd+S, dirty dot, close-confirm).
+  const isPaneFocused = useIsPaneFocused();
   const { configExtensions } = useEditorExtensions();
   // Schema editors layer JSON-Schema lint/complete/hover over the SHARED config
   // extensions (same base the plain config editor uses, so chrome can't drift);
@@ -151,6 +154,9 @@ export function RawJsonEditor<T>({
   const isDirty = text !== saved;
   const canSave = parsed !== null;
   useEffect(() => {
+    if (!isPaneFocused) {
+      return;
+    }
     registerActiveEditor({
       scope: { kind: "config", id },
       isDirty,
@@ -159,7 +165,7 @@ export function RawJsonEditor<T>({
       commitToTree: (tree) => behaviorRef.current.commitToTree(tree),
     });
     return () => registerActiveEditor(null);
-  }, [id, isDirty, canSave, registerActiveEditor]);
+  }, [id, isDirty, canSave, isPaneFocused, registerActiveEditor]);
 
   return (
     <div className="h-full min-h-0">

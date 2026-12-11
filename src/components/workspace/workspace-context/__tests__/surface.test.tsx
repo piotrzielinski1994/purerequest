@@ -130,6 +130,13 @@ const EXPECTED_MEMBERS = [
   "consumePanelFocus",
   "registerPanelGroup",
   "getPanelGroup",
+  "panes",
+  "focusPane",
+  "splitPane",
+  "closePane",
+  "focusPaneInDirection",
+  "setPaneSplitRatio",
+  "paneValue",
 ] as const;
 
 describe("workspace-context public surface", () => {

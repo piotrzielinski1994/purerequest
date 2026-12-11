@@ -4,13 +4,18 @@ import {
   CommandPalette,
   cycleThemeMode,
   type FolderPicker,
+  isPaneActionId,
+  PANE_ACTION_IDS,
   PANEL_RESIZE_STEP,
   type PaletteCommand,
+  type PaneActionId,
   type PanelResizeTarget,
+  paneCount,
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
   resolveFocusedPanel,
+  runPaneAction,
   stepLayout,
   themeToggleMessage,
   useActionHotkeys,
@@ -53,6 +58,8 @@ function openFindOn(view: EditorView | null) {
   view.focus();
   openSearchPanel(view);
 }
+
+const PALETTE_GROUPS = ["", "Panes"];
 
 export function Main({
   picker,
@@ -113,6 +120,10 @@ export function Main({
     requestPanelFocus,
     registerPanelGroup,
     getPanelGroup,
+    panes,
+    splitPane,
+    closePane,
+    focusPaneInDirection,
   } = useWorkspace();
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [isQuickOpenOpen, setIsQuickOpenOpen] = useState(false);
@@ -402,6 +413,17 @@ export function Main({
     "expand-all-folders": expandAllFolders,
     "panel-expand": () => resizeFocusedPanel(PANEL_RESIZE_STEP),
     "panel-shrink": () => resizeFocusedPanel(-PANEL_RESIZE_STEP),
+    ...(Object.fromEntries(
+      PANE_ACTION_IDS.map((id) => [
+        id,
+        () =>
+          runPaneAction(id, {
+            split: splitPane,
+            close: closePane,
+            focus: focusPaneInDirection,
+          }),
+      ]),
+    ) as Record<PaneActionId, () => void>),
   };
 
   const effective = useEffectiveShortcuts();
@@ -423,8 +445,15 @@ export function Main({
       openFindOn(paletteFindTarget);
     },
   };
+  // Pane commands sit under a "Panes" heading (split always; focus/close only with 2+ panes);
+  // the rest stay in one heading-less group, as before.
+  const hasMultiplePanes = paneCount(panes) > 1;
   const commands: PaletteCommand[] = SHORTCUT_ACTIONS.filter(
-    (action) => action.id !== "open-command-palette",
+    (action) =>
+      action.id !== "open-command-palette" &&
+      (!isPaneActionId(action.id) ||
+        action.id.startsWith("split-") ||
+        hasMultiplePanes),
   )
     .map((action): PaletteCommand | null => {
       const run = paletteRuns[action.id];
@@ -437,6 +466,7 @@ export function Main({
         key: action.id,
         name: action.name,
         binding: effective[action.id][0] ?? "",
+        group: isPaneActionId(action.id) ? "Panes" : "",
         run,
       };
     })
@@ -447,6 +477,7 @@ export function Main({
       <CommandPalette
         open={isPaletteOpen}
         onOpenChange={setIsPaletteOpen}
+        groups={PALETTE_GROUPS}
         commands={commands}
       />
       <RequestQuickOpen

@@ -159,6 +159,56 @@ describe("mergeSettings open tabs", () => {
   });
 });
 
+describe("mergeSettings panes", () => {
+  it("should keep a valid pane layout with each pane's request/response tab", () => {
+    const panes = {
+      panes: {
+        main: {
+          id: "main",
+          tabIds: ["req-a"],
+          activeTabId: "req-a",
+          state: { requestTab: "headers", responseTab: "timing" },
+        },
+      },
+      layout: { kind: "pane", paneId: "main" },
+      focusedPaneId: "main",
+    };
+
+    expect(mergeSettings(DEFAULT_SETTINGS, { panes }).panes).toEqual(panes);
+  });
+
+  it("should drop a malformed pane layout so the legacy open tabs apply", () => {
+    const merged = mergeSettings(DEFAULT_SETTINGS, {
+      panes: { panes: {}, layout: { kind: "split" } },
+      openRequestIds: ["req-a"],
+    });
+
+    expect(merged.panes).toBeUndefined();
+    expect(merged.openRequestIds).toEqual(["req-a"]);
+  });
+
+  it("should reset an unknown per-pane sub-tab to the default", () => {
+    const merged = mergeSettings(DEFAULT_SETTINGS, {
+      panes: {
+        panes: {
+          main: {
+            tabIds: [],
+            activeTabId: null,
+            state: { requestTab: "nope", responseTab: "headers" },
+          },
+        },
+        layout: { kind: "pane", paneId: "main" },
+        focusedPaneId: "main",
+      },
+    });
+
+    expect(merged.panes?.panes.main.state).toEqual({
+      requestTab: "params",
+      responseTab: "headers",
+    });
+  });
+});
+
 describe("mergeSettings draft tabs", () => {
   const draft = {
     id: "new-1",

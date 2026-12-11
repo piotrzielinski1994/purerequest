@@ -5,6 +5,7 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
+  useIsPaneFocused,
 } from "@pziel/pureui";
 import { Send, Square } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -92,18 +93,24 @@ export function UrlBar() {
   // the empty state - so creating the FIRST request (input mounts this render)
   // still focuses. Skip the initial value so it doesn't grab focus on load.
   const seenNonce = useRef(focusUrlNonce);
+  // The nonce is workspace-wide: only the focused pane's URL bar takes the focus (focusing
+  // another pane's input would also move the pane focus there).
+  const isPaneFocused = useIsPaneFocused();
   useEffect(() => {
     if (focusUrlNonce === seenNonce.current) {
       return;
     }
     seenNonce.current = focusUrlNonce;
+    if (!isPaneFocused) {
+      return;
+    }
     inputRef.current?.focus();
     // When the create came from a radix ContextMenu item, the menu's focus
     // teardown runs right after this and would steal focus back - re-assert on
     // the next tick so the URL input wins the race.
     const settle = setTimeout(() => inputRef.current?.focus(), 0);
     return () => clearTimeout(settle);
-  }, [focusUrlNonce]);
+  }, [focusUrlNonce, isPaneFocused]);
 
   if (!activeRequest) {
     return (

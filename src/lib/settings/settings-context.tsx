@@ -25,6 +25,7 @@ import {
   type ShortcutActionId,
 } from "@/lib/shortcuts/registry";
 import { resolveShortcuts, safeNormalize } from "@/lib/shortcuts/resolve";
+import type { PanesState } from "@/lib/workspace/pane-state";
 
 type SettingsContextValue = {
   settings: Settings;
@@ -51,6 +52,7 @@ type SettingsContextValue = {
     activeRequestId: string | null,
   ) => void;
   saveDraftTabs: (draftTabs: DraftTab[]) => void;
+  savePanes: (panes: PanesState) => void;
   saveActiveEnvironment: (name: string | null) => void;
   saveSettingsSection: (section: SettingsSection) => void;
   saveThemeMode: (mode: ThemeMode) => void;
@@ -298,6 +300,11 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
     [update],
   );
 
+  const savePanes = useCallback(
+    (panes: PanesState) => update((base) => ({ ...base, panes })),
+    [update],
+  );
+
   const saveActiveEnvironment = useCallback(
     (name: string | null) =>
       update((base) => ({
@@ -377,6 +384,7 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
             resetShortcut,
             saveOpenTabs,
             saveDraftTabs,
+            savePanes,
             saveActiveEnvironment,
             saveSettingsSection,
             saveThemeMode,
@@ -397,6 +405,7 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
       resetShortcut,
       saveOpenTabs,
       saveDraftTabs,
+      savePanes,
       saveActiveEnvironment,
       saveSettingsSection,
       saveThemeMode,

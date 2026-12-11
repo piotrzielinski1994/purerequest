@@ -1,4 +1,10 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@pziel/pureui";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  useIsPaneFocused,
+} from "@pziel/pureui";
 import { useEffect, useRef, useState } from "react";
 import { ConfigEditorForm } from "@/components/workspace/config-editor";
 import {
@@ -82,6 +88,8 @@ function FolderStructuredEditor({
 
   const isDirty =
     JSON.stringify(draft) !== savedKey || dotenvDraft !== savedDotenv;
+  // Only the focused pane's editor owns the active-editor seam (Cmd+S, dirty dot, close-confirm).
+  const isPaneFocused = useIsPaneFocused();
 
   // save/commit read the LATEST drafts via a ref so the registration effect
   // doesn't re-run on every keystroke (and `saveFolder` is recreated each provider
@@ -92,6 +100,9 @@ function FolderStructuredEditor({
   });
 
   useEffect(() => {
+    if (!isPaneFocused) {
+      return;
+    }
     registerActiveEditor({
       scope: { kind: "config", id },
       isDirty,
@@ -110,7 +121,7 @@ function FolderStructuredEditor({
         ),
     });
     return () => registerActiveEditor(null);
-  }, [id, isDirty, registerActiveEditor]);
+  }, [id, isDirty, isPaneFocused, registerActiveEditor]);
 
   // Resolve THIS folder's own scope chain (root -> this folder) so its
   // {{token}} chips preview/hover like a request's. Resolved against the SAVED

@@ -1,6 +1,22 @@
 import {
+  focusedPane,
+  focusPane as focusPaneIn,
+  type PaneDirection,
+  paneCount,
+  paneIds,
+  paneInDirection,
+  removePane,
+  type SplitOrientation,
+  setSplitRatio,
+  singlePane,
+  splitPane as splitPaneIn,
+  updatePane,
+} from "@pziel/pureui";
+import {
   createContext,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
   useCallback,
   useContext,
   useEffect,
@@ -63,6 +79,11 @@ import { parseLogLine } from "@/lib/workspace/log-line";
 import type { RequestNode, TreeNode } from "@/lib/workspace/model";
 import type { MoveTarget } from "@/lib/workspace/move";
 import {
+  DEFAULT_PANE_STATE,
+  type PanesState,
+  setPaneTab,
+} from "@/lib/workspace/pane-state";
+import {
   accentColorFor,
   environmentNamesForScope,
   resolveConfig,
@@ -111,6 +132,10 @@ type WorkspaceProviderProps = {
   // them (both live in app settings, not the workspace on disk).
   initialDraftTabs?: DraftTab[];
   onDraftTabsChange?: (drafts: DraftTab[]) => void;
+  // Persisted content pane layout (validated by mergePanes); absent -> one pane holding the
+  // restored open-tab ids. onPanesChange persists every change (unpersistable tab ids dropped).
+  initialPanes?: PanesState;
+  onPanesChange?: (panes: PanesState) => void;
   onTreeChange?: (tree: TreeNode[]) => Promise<WriteResult>;
   httpClient?: HttpClient;
   scriptRunner?: ScriptRunner;
@@ -126,6 +151,53 @@ type WorkspaceProviderProps = {
   logStream?: LogStream;
 };
 
+// A freshly-created (promoted) node carries a synthetic in-session id (`new-<n>`) that is replaced
+// by a path-based id on the next disk reload, so it can't match a persisted open-tab id - drop it.
+// EXCEPT an id that is still a draft: drafts are restored from settings by that same id. The
+// Settings tab reopens fresh each launch.
+function isPersistableTab(
+  id: string,
+  draftRequests: ReadonlyMap<string, unknown>,
+): boolean {
+  return (
+    id !== SETTINGS_TAB_ID && (!id.startsWith("new-") || draftRequests.has(id))
+  );
+}
+
+// Keeps only the tabs `keep` accepts in every pane. A lost active tab falls back to the pane's
+// first tab when `fallbackActive`, else to none. With `fallbackActive` an emptied pane is removed
+// too (restore), unless it is the only one.
+function keepTabs(
+  state: PanesState,
+  keep: (id: string) => boolean,
+  fallbackActive: boolean,
+): PanesState {
+  const kept = paneIds(state.layout).reduce(
+    (current, id) =>
+      updatePane(current, id, (pane) => {
+        const tabIds = pane.tabIds.filter(keep);
+        const activeTabId =
+          pane.activeTabId !== null && tabIds.includes(pane.activeTabId)
+            ? pane.activeTabId
+            : fallbackActive
+              ? (tabIds[0] ?? null)
+              : null;
+        return { ...pane, tabIds, activeTabId };
+      }),
+    state,
+  );
+  if (!fallbackActive) {
+    return kept;
+  }
+  return paneIds(kept.layout).reduce(
+    (current, id) =>
+      current.panes[id]?.tabIds.length === 0 && paneCount(current) > 1
+        ? removePane(current, id)
+        : current,
+    kept,
+  );
+}
+
 export function WorkspaceProvider({
   children,
   tree: initialTree = [],
@@ -136,8 +208,10 @@ export function WorkspaceProvider({
   initialActiveRequestId,
   initialOpenRequestIds,
   initialDraftTabs,
+  initialPanes,
   onTabsChange,
   onDraftTabsChange,
+  onPanesChange,
   onTreeChange,
   httpClient,
   scriptRunner,
@@ -165,13 +239,20 @@ export function WorkspaceProvider({
       ? initialProcessEnv
       : parseDotenv(initialEnvText),
   );
-  const [editTarget, setEditTarget] = useState<EditTarget>(null);
-  // Whether the open config/.env editor is the focused view. Mirrors the
-  // Settings open-vs-active split: activating a request/settings tab deactivates
-  // the editor but KEEPS its tab open (tabs never self-close); only an explicit
-  // close clears `editTarget`.
-  const [isEditorActive, setIsEditorActive] = useState(false);
+  // The open folder config editor. `isActive` = whether it is the focused view, mirroring the
+  // Settings open-vs-active split: activating a request/settings tab deactivates the editor but
+  // KEEPS its tab open (tabs never self-close); only an explicit close clears `target`. It
+  // belongs to the pane that was focused when it opened (`paneId`); only that pane shows it.
+  const [editor, setEditor] = useState<{
+    target: EditTarget;
+    isActive: boolean;
+    paneId: string | null;
+  }>({ target: null, isActive: false, paneId: null });
   const [pendingClose, setPendingClose] = useState<PendingClose>(null);
+  // The pane whose tab(s) the pending close-confirm closes.
+  const [pendingClosePaneId, setPendingClosePaneId] = useState<string | null>(
+    null,
+  );
   const [pendingDelete, setPendingDelete] = useState<PendingDelete>(null);
   const [isCurlImportOpen, setIsCurlImportOpen] = useState(false);
   const [isCodeGenOpen, setIsCodeGenOpen] = useState(false);
@@ -371,39 +452,27 @@ export function WorkspaceProvider({
   // The shift-click anchor: the row a range extends from. Set by a replace/toggle
   // click, reused by a following range click.
   const [selectAnchorId, setSelectAnchorId] = useState<string | null>(null);
-  const [openRequestIds, setOpenRequestIds] =
-    useState<string[]>(restoredOpenIds);
-  const [activeRequestId, setActiveRequestId] = useState<string | null>(
-    initialActiveRequestId ?? restoredOpenIds[0] ?? null,
-  );
-  const [activeRequestTab, setActiveRequestTab] =
-    useState<RequestTab>("params");
-  const [activeResponseTab, setActiveResponseTab] =
-    useState<ResponseTab>("response");
-  // Settings is a real tab: it lives in `openRequestIds` under a synthetic id, so
-  // it drags/reorders/closes like any request. "open" = present in the list,
-  // "active" = the active tab AND no editor is active (the editor takes content
-  // precedence even when the settings id is still the active tab id).
-  const isSettingsOpen = openRequestIds.includes(SETTINGS_TAB_ID);
-  const isSettingsActive =
-    !isEditorActive && activeRequestId === SETTINGS_TAB_ID;
-
-  // The node whose env scope drives the border + the sidebar env list: the open
-  // folder config editor's folder while it's the active editor, else the active
-  // request, else null (Settings/no focus).
-  const activeScopeId = useMemo<string | null>(() => {
-    if (
-      isEditorActive &&
-      editTarget?.kind === "config" &&
-      findNode(tree, editTarget.id)?.kind === "folder"
-    ) {
-      return editTarget.id;
+  const [panes, setPanes] = useState<PanesState>(() => {
+    if (initialPanes) {
+      const known = indexRequests(tree);
+      const draftIds = new Set(
+        (initialDraftTabs ?? []).map((draft) => draft.id),
+      );
+      return keepTabs(
+        initialPanes,
+        (id) => known.has(id) || draftIds.has(id),
+        true,
+      );
     }
-    if (!isEditorActive && !isSettingsActive && activeRequestId !== null) {
-      return activeRequestId;
-    }
-    return null;
-  }, [tree, editTarget, isEditorActive, isSettingsActive, activeRequestId]);
+    return singlePane(
+      restoredOpenIds,
+      initialActiveRequestId ?? restoredOpenIds[0] ?? null,
+      DEFAULT_PANE_STATE,
+    );
+  });
+  // The legacy single-pane fields mirror the FOCUSED pane (persistence + the factories' bag).
+  const { tabIds: focusedOpenIds, activeTabId: focusedActiveId } =
+    focusedPane(panes);
 
   const onTabsChangeRef = useRef(onTabsChange);
   useEffect(() => {
@@ -468,43 +537,47 @@ export function WorkspaceProvider({
     };
   }, [logStream, appendStreamLine]);
 
-  // Env names in scope for the focused node (combobox options).
-  const scopedEnvNames = useMemo(
-    () => environmentNamesForScope(tree, activeScopeId),
-    [tree, activeScopeId],
-  );
-  // Clamp the active env to the focused node's scope: if its chain doesn't define
-  // the selected env (switched to a folder with different/no envs), it reads as No
-  // Environment so the border clears and the combobox shows no stale selection.
-  // Derived in render (not an effect) - the raw selection is kept, so returning to
-  // a tab that defines it surfaces it again (sticky), with no setState cascade.
-  const effectiveEnvironment =
-    activeEnvironment !== null && scopedEnvNames.includes(activeEnvironment)
-      ? activeEnvironment
-      : null;
-
   const isFirstTabsRender = useRef(true);
   useEffect(() => {
     if (isFirstTabsRender.current) {
       isFirstTabsRender.current = false;
       return;
     }
-    // A freshly-created (promoted) node carries a synthetic in-session id
-    // (`new-<n>`) that is replaced by a path-based id on the next disk reload, so
-    // it can't match a persisted open-tab id - drop it. EXCEPT an id that is still
-    // a draft: drafts are restored from settings by that same id, so it must stay.
-    const persistableIds = openRequestIds.filter(
-      (id) =>
-        id !== SETTINGS_TAB_ID &&
-        (!id.startsWith("new-") || draftRequests.has(id)),
+    // The legacy open-tab fields mirror the focused pane.
+    const persistableIds = focusedOpenIds.filter((id) =>
+      isPersistableTab(id, draftRequests),
     );
     onTabsChangeRef.current?.(
       persistableIds,
-      activeRequestId !== null && persistableIds.includes(activeRequestId)
-        ? activeRequestId
+      focusedActiveId !== null && persistableIds.includes(focusedActiveId)
+        ? focusedActiveId
         : null,
     );
-  }, [openRequestIds, activeRequestId, draftRequests]);
+  }, [focusedOpenIds, focusedActiveId, draftRequests]);
+
+  // Persist the pane layout (splits + per-pane tabs) with the same unpersistable ids dropped.
+  // Skips the first render like the open tabs above.
+  const onPanesChangeRef = useRef(onPanesChange);
+  useEffect(() => {
+    onPanesChangeRef.current = onPanesChange;
+  }, [onPanesChange]);
+  const isFirstPanesRender = useRef(true);
+  useEffect(() => {
+    if (isFirstPanesRender.current) {
+      isFirstPanesRender.current = false;
+      return;
+    }
+    onPanesChangeRef.current?.(
+      keepTabs(panes, (id) => isPersistableTab(id, draftRequests), false),
+    );
+  }, [panes, draftRequests]);
+
+  // An editor whose pane was closed is gone with it.
+  useEffect(() => {
+    if (editor.paneId !== null && !panes.panes[editor.paneId]) {
+      setEditor({ target: null, isActive: false, paneId: null });
+    }
+  }, [editor.paneId, panes]);
 
   // Persist draft tabs to app settings whenever they change, so an unsaved "new
   // request" survives an app restart. Skip the first render (it would just write
@@ -531,362 +604,573 @@ export function WorkspaceProvider({
   const isWorkspaceWritable = onTreeChange !== undefined;
 
   const value = useMemo<WorkspaceContextValue>(() => {
-    // The shared bag threaded into each concern factory. Built fresh per memo run
-    // (same cadence as the inline closures had), so recompute timing is unchanged.
-    const internals: WorkspaceInternals = {
-      tree,
-      setTree,
-      envText,
-      setEnvText,
-      processEnv,
-      setProcessEnv,
-      editTarget,
-      setEditTarget,
-      isEditorActive,
-      setIsEditorActive,
-      pendingClose,
-      setPendingClose,
-      pendingDelete,
-      setPendingDelete,
-      isCurlImportOpen,
-      setIsCurlImportOpen,
-      isCodeGenOpen,
-      setIsCodeGenOpen,
-      revealTarget,
-      setRevealTarget,
-      paramsReveal,
-      setParamsReveal,
-      renamingNodeId,
-      setRenamingNodeId,
-      consoleLines,
-      setConsoleLines,
-      logLines,
-      setLogLines,
-      appendLogLine,
-      requestOverrides,
-      setRequestOverrides,
-      draftRequests,
-      setDraftRequests,
-      responseStates,
-      setResponseStates,
-      focusUrlNonce,
-      setFocusUrlNonce,
-      pendingPanelFocus,
-      setPendingPanelFocus,
-      activeEditor,
-      setActiveEditor,
-      expandedFolderIds,
-      setExpandedFolderIds,
-      selectedNodeId,
-      setSelectedNodeId,
-      revealRowId,
-      setRevealRowId,
-      selectedIds,
-      setSelectedIds,
-      selectAnchorId,
-      setSelectAnchorId,
-      openRequestIds,
-      setOpenRequestIds,
-      activeRequestId,
-      setActiveRequestId,
-      activeRequestTab,
-      setActiveRequestTab,
-      activeResponseTab,
-      setActiveResponseTab,
-      preSettingsActiveId,
-      revealNonce,
-      paramsRevealNonce,
-      nodeCounter,
-      autoNameIds,
-      httpClientRef,
-      scriptRunnerRef,
-      brunoWriterRef,
-      postmanWriterRef,
-      openapiWriterRef,
-      workspaceName,
-      sendGeneration,
-      inFlightRequestId,
-      onTabsChangeRef,
-      onDraftTabsChangeRef,
-      onTreeChangeRef,
-      onActiveEnvironmentChangeRef,
-      onEnvChangeRef,
-      requestsById,
-      dirtyRequestIds,
-      editorDirty,
-      popupCanSave,
-      isWorkspaceWritable,
-      isLoading,
-      activeScopeId,
-      scopedEnvNames,
-      effectiveEnvironment,
-      isSettingsOpen,
-      isSettingsActive,
-    };
-
-    const { persistTree, saveEnv } = createPersist(internals);
-    const {
-      selectSingle,
-      focusNode,
-      selectNode,
-      revealNode,
-      selectInTree,
-      clearSelection,
-      toggleFolder,
-      collapseFolder,
-      expandFolder,
-      collapseAllFolders,
-      expandAllFolders,
-    } = createSelection(internals);
-    const {
-      closeRequest,
-      closeAllRequests,
-      closeOthers,
-      reorderRequests,
-      setActiveRequest,
-      requestCloseRequest,
-      requestCloseOthers,
-      requestCloseAll,
-      openSettings,
-      closeSettings,
-    } = createTabs(internals);
-
-    const {
-      setRequestBody,
-      setRequestBodyMode,
-      setRequestForm,
-      setRequestGraphqlQuery,
-      setRequestGraphqlVariables,
-      setRequestUrl,
-      setRequestMethod,
-      setRequestHttpVersion,
-      setRequestPathParams,
-      setRequestQueryParams,
-      setRequestConfig,
-      saveActiveRequest,
-      saveRequestNode,
-      saveActive,
-    } = createRequestEdits(internals, persistTree);
-
-    const {
-      createRequestNode,
-      newRequest,
-      newFolder,
-      duplicateNode,
-      beginRename,
-      commitRename,
-      cancelRename,
-      requestDeleteNode,
-      confirmPendingDelete,
-      cancelPendingDelete,
-      moveNode,
-      moveNodes,
-    } = createTreeCrud(internals, { persistTree, selectSingle, closeRequest });
-    const {
-      sendRequest,
-      cancelRequest,
-      resolveActiveWire,
-      openCodeGen,
-      closeCodeGen,
-    } = createSend(internals, { persistTree, saveEnv });
-
-    const {
-      importCurl,
-      importBruno,
-      importPostman,
-      importOpenapi,
-      openCurlImport,
-      closeCurlImport,
-    } = createImports(internals, {
-      persistTree,
-      saveEnv,
-      createRequestNode,
-      selectSingle,
-    });
-
-    const { exportBruno, exportPostman, exportOpenapi } =
-      createExports(internals);
-
-    const {
-      saveNodeConfig,
-      saveFolder,
-      saveFolderConfigDoc,
-      setFolderEnvColor,
-    } = createConfigSaves(internals, persistTree);
-
-    const {
-      openConfigEditor,
-      requestCloseEditor,
-      saveActiveEditor,
-      confirmPendingClose,
-      savePendingClose,
-      cancelPendingClose,
-    } = createEditors(internals, {
-      persistTree,
-      closeRequest,
-      closeAllRequests,
-      closeOthers,
-    });
-
-    const { setTokenValue, revealTokenSource } = createTokens(internals, {
-      persistTree,
-      saveEnv,
-      saveNodeConfig,
-      setRequestPathParams,
-    });
-
-    return {
-      tree,
-      isWorkspaceWritable,
-      isLoading,
-      consoleLines,
-      clearConsole: () => setConsoleLines([]),
-      appendConsoleLine: (line: string) =>
-        setConsoleLines((prev) => [...prev, line]),
-      expandedFolderIds,
-      selectedNodeId,
-      openRequestIds,
-      activeRequestId,
-      activeRequestTab,
-      activeResponseTab,
-      requestsById,
-      activeRequest:
-        activeRequestId !== null
-          ? (requestsById.get(activeRequestId) ?? null)
-          : null,
-      effectiveConfig:
-        activeRequestId !== null
-          ? resolveConfig(tree, activeRequestId, {
-              environment: effectiveEnvironment ?? undefined,
-            })
-          : null,
-      responseState: (id: string) =>
-        responseStates.get(id) ?? { status: "idle" },
-      // The shell border tracks the active env resolved against the focused node:
-      // the open folder editor's folder while editing, else the active request.
-      activeAccentColor: accentColorFor(
-        tree,
-        activeScopeId,
-        effectiveEnvironment,
-      ),
-      // Env combobox options are scoped to the focused node's chain (a folder with
-      // no/other envs changes what the sidebar offers); no focus -> all tree envs.
-      environmentNames: scopedEnvNames,
-      activeEnvironment: effectiveEnvironment,
-      // Exposed value = the ACTIVE request's folded `.env` (nearest folder wins,
-      // root base), so token highlighting/preview match what a send resolves. The
-      // raw root-base `processEnv` state is read directly where folding happens
-      // (sendRequest/openCodeGen/setTokenValue), not from this exposed field.
-      processEnv:
-        activeRequestId !== null
-          ? resolveProcessEnv(tree, activeRequestId, processEnv)
-          : processEnv,
-      rootProcessEnv: processEnv,
-      envText,
-      editTarget,
-      isEditorActive,
-      openConfigEditor,
-      closeEditor: requestCloseEditor,
-      saveNodeConfig,
-      saveFolder,
-      saveFolderConfigDoc,
-      setFolderEnvColor,
-      saveRequestNode,
-      saveActiveRequest,
-      dirtyRequestIds,
-      saveEnv,
-      setTokenValue,
-      revealTokenSource,
-      revealTarget,
-      paramsReveal,
-      registerActiveEditor,
-      saveActiveEditor,
-      saveActive,
-      editorDirty,
-      pendingClose,
-      popupCanSave,
-      requestCloseRequest,
-      requestCloseOthers,
-      requestCloseAll,
-      requestCloseEditor,
-      confirmPendingClose,
-      savePendingClose,
-      cancelPendingClose,
-      setActiveEnvironment: (name: string | null) => {
-        log.info(`[env] selected name=${name ?? "none"}`);
-        setActiveEnvironmentState(name);
-        onActiveEnvironmentChangeRef.current?.(name);
+    const paneApi = {
+      panes,
+      focusPane: (paneId: string) => {
+        if (panes.focusedPaneId !== paneId) {
+          log.debug(`[layout] focus pane id=${paneId}`);
+        }
+        setPanes((current) => focusPaneIn(current, paneId));
       },
-      isSettingsOpen,
-      isSettingsActive,
-      toggleFolder,
-      collapseFolder,
-      expandFolder,
-      collapseAllFolders,
-      expandAllFolders,
-      selectNode,
-      focusNode,
-      revealNode,
-      revealRowId,
-      consumeRevealRow,
-      selectedIds,
-      selectInTree,
-      clearSelection,
-      setActiveRequest,
-      reorderRequests,
-      moveNode,
-      moveNodes,
-      closeRequest,
-      closeAllRequests,
-      renamingNodeId,
-      beginRename,
-      commitRename,
-      cancelRename,
-      newFolder,
-      duplicateNode,
-      pendingDelete,
-      requestDeleteNode,
-      confirmPendingDelete,
-      cancelPendingDelete,
-      setRequestBody,
-      setRequestBodyMode,
-      setRequestForm,
-      setRequestGraphqlQuery,
-      setRequestGraphqlVariables,
-      setRequestUrl,
-      setRequestMethod,
-      setRequestHttpVersion,
-      setRequestPathParams,
-      setRequestQueryParams,
-      setRequestConfig,
-      sendRequest,
-      cancelRequest,
-      setRequestTab: setActiveRequestTab,
-      setResponseTab: setActiveResponseTab,
-      openSettings,
-      closeSettings,
-      newRequest,
-      resolveActiveWire,
-      isCodeGenOpen,
-      openCodeGen,
-      closeCodeGen,
-      isCurlImportOpen,
-      openCurlImport,
-      closeCurlImport,
-      importCurl,
-      importBruno,
-      importPostman,
-      importOpenapi,
-      exportBruno,
-      exportPostman,
-      exportOpenapi,
-      focusUrlNonce,
-      pendingPanelFocus,
-      requestPanelFocus,
-      consumePanelFocus,
-      registerPanelGroup,
-      getPanelGroup,
+      splitPane: (orientation: SplitOrientation) => {
+        const paneId = crypto.randomUUID();
+        log.info(`[layout] split pane orientation=${orientation}`);
+        setPanes((current) =>
+          splitPaneIn(current, current.focusedPaneId, orientation, {
+            paneId,
+            splitId: crypto.randomUUID(),
+          }),
+        );
+        return paneId;
+      },
+      // Closing a pane is a close-all of its tabs (closing the last tab removes the pane), so
+      // dirty tabs open nowhere else ask first; while that confirm is pending the focus stays.
+      closePane: () => {
+        if (paneCount(panes) < 2) {
+          return null;
+        }
+        log.info("[layout] close pane");
+        const closing = focusedPane(panes);
+        const elsewhere = new Set(
+          paneIds(panes.layout)
+            .filter((id) => id !== closing.id)
+            .flatMap((id) => panes.panes[id]?.tabIds ?? []),
+        );
+        const needsConfirm = closing.tabIds.some(
+          (id) => dirtyRequestIds.has(id) && !elsewhere.has(id),
+        );
+        top.requestCloseAll();
+        return needsConfirm
+          ? null
+          : removePane(panes, closing.id).focusedPaneId;
+      },
+      focusPaneInDirection: (direction: PaneDirection) => {
+        const target = paneInDirection(panes, panes.focusedPaneId, direction);
+        if (target !== null) {
+          log.info(`[layout] focus pane direction=${direction}`);
+          setPanes((current) => focusPaneIn(current, target));
+        }
+        return target;
+      },
+      setPaneSplitRatio: (splitId: string, ratio: number) => {
+        log.debug(`[layout] pane ratio split_id=${splitId} ratio=${ratio}`);
+        setPanes((current) => setSplitRatio(current, splitId, ratio));
+      },
+      paneValue: (paneId: string): WorkspaceContextValue =>
+        paneId === panes.focusedPaneId ? top : forPane(paneId),
     };
+
+    // The context value bound to ONE pane: its tab fields, the tab/editor setters handed to the
+    // factories and every action built on them read/write that pane. The provider exposes the
+    // focused pane's value; PaneScope provides paneValue(id) to each pane's subtree.
+    const forPane = (paneId: string): WorkspaceContextValue => {
+      const pane = panes.panes[paneId] ?? focusedPane(panes);
+      const boundPaneId = pane.id;
+      const openRequestIds = pane.tabIds;
+      const activeRequestId = pane.activeTabId;
+      const { requestTab: activeRequestTab, responseTab: activeResponseTab } =
+        pane.state;
+      const ownsEditor = editor.paneId === boundPaneId;
+      const editTarget = ownsEditor ? editor.target : null;
+      const isEditorActive = ownsEditor && editor.isActive;
+      // Settings is a real tab: it lives in `openRequestIds` under a synthetic id, so
+      // it drags/reorders/closes like any request. "open" = present in the list,
+      // "active" = the active tab AND no editor is active (the editor takes content
+      // precedence even when the settings id is still the active tab id).
+      const isSettingsOpen = openRequestIds.includes(SETTINGS_TAB_ID);
+      const isSettingsActive =
+        !isEditorActive && activeRequestId === SETTINGS_TAB_ID;
+      // The node whose env scope drives the border + the sidebar env list: the open
+      // folder config editor's folder while it's the active editor, else the active
+      // request, else null (Settings/no focus).
+      const activeScopeId =
+        isEditorActive &&
+        editTarget?.kind === "config" &&
+        findNode(tree, editTarget.id)?.kind === "folder"
+          ? editTarget.id
+          : !isEditorActive && !isSettingsActive && activeRequestId !== null
+            ? activeRequestId
+            : null;
+      // Env names in scope for the focused node (combobox options).
+      const scopedEnvNames = environmentNamesForScope(tree, activeScopeId);
+      // Clamp the active env to the focused node's scope: if its chain doesn't define
+      // the selected env (switched to a folder with different/no envs), it reads as No
+      // Environment so the border clears and the combobox shows no stale selection.
+      // The raw selection is kept, so returning to a tab that defines it surfaces it
+      // again (sticky), with no setState cascade.
+      const effectiveEnvironment =
+        activeEnvironment !== null && scopedEnvNames.includes(activeEnvironment)
+          ? activeEnvironment
+          : null;
+
+      // Adapters with the old single-pane setter signatures (value or updater), bound to this pane.
+      const setOpenRequestIds: Dispatch<SetStateAction<string[]>> = (next) =>
+        setPanes((current) =>
+          updatePane(current, boundPaneId, (target) => {
+            const tabIds =
+              typeof next === "function" ? next(target.tabIds) : next;
+            return tabIds === target.tabIds ? target : { ...target, tabIds };
+          }),
+        );
+      const setActiveRequestId: Dispatch<SetStateAction<string | null>> = (
+        next,
+      ) =>
+        setPanes((current) =>
+          updatePane(current, boundPaneId, (target) => {
+            const activeTabId =
+              typeof next === "function" ? next(target.activeTabId) : next;
+            return activeTabId === target.activeTabId
+              ? target
+              : { ...target, activeTabId };
+          }),
+        );
+      const setActiveRequestTab: Dispatch<SetStateAction<RequestTab>> = (
+        next,
+      ) =>
+        setPanes((current) => {
+          const tab =
+            typeof next === "function"
+              ? next(
+                  current.panes[boundPaneId]?.state.requestTab ??
+                    DEFAULT_PANE_STATE.requestTab,
+                )
+              : next;
+          return setPaneTab(current, boundPaneId, "requestTab", tab);
+        });
+      const setActiveResponseTab: Dispatch<SetStateAction<ResponseTab>> = (
+        next,
+      ) =>
+        setPanes((current) => {
+          const tab =
+            typeof next === "function"
+              ? next(
+                  current.panes[boundPaneId]?.state.responseTab ??
+                    DEFAULT_PANE_STATE.responseTab,
+                )
+              : next;
+          return setPaneTab(current, boundPaneId, "responseTab", tab);
+        });
+      // Opening an editor moves it into this pane; clearing/deactivating from this pane only
+      // touches the editor when this pane owns it.
+      const setEditTarget: Dispatch<SetStateAction<EditTarget>> = (next) =>
+        setEditor((current) => {
+          const here = current.paneId === boundPaneId;
+          const target =
+            typeof next === "function"
+              ? next(here ? current.target : null)
+              : next;
+          if (target !== null) {
+            return here && target === current.target
+              ? current
+              : { ...current, target, paneId: boundPaneId };
+          }
+          return here && current.target !== null
+            ? { ...current, target: null }
+            : current;
+        });
+      const setIsEditorActive: Dispatch<SetStateAction<boolean>> = (next) =>
+        setEditor((current) => {
+          const here = current.paneId === boundPaneId;
+          const isActive =
+            typeof next === "function" ? next(here && current.isActive) : next;
+          if (!here) {
+            return isActive
+              ? { ...current, isActive, paneId: boundPaneId }
+              : current;
+          }
+          return isActive === current.isActive
+            ? current
+            : { ...current, isActive };
+        });
+      const setPendingCloseHere: Dispatch<SetStateAction<PendingClose>> = (
+        next,
+      ) => {
+        setPendingClose(next);
+        setPendingClosePaneId(boundPaneId);
+      };
+      // A close-confirm raised in another pane resolves in THAT pane.
+      const pendingOwner =
+        pendingClosePaneId !== null &&
+        pendingClosePaneId !== boundPaneId &&
+        panes.panes[pendingClosePaneId]
+          ? pendingClosePaneId
+          : null;
+
+      // The shared bag threaded into each concern factory. Built fresh per memo run
+      // (same cadence as the inline closures had), so recompute timing is unchanged.
+      const internals: WorkspaceInternals = {
+        paneId: boundPaneId,
+        panes,
+        setPanes,
+        tree,
+        setTree,
+        envText,
+        setEnvText,
+        processEnv,
+        setProcessEnv,
+        editTarget,
+        setEditTarget,
+        isEditorActive,
+        setIsEditorActive,
+        pendingClose,
+        setPendingClose: setPendingCloseHere,
+        pendingDelete,
+        setPendingDelete,
+        isCurlImportOpen,
+        setIsCurlImportOpen,
+        isCodeGenOpen,
+        setIsCodeGenOpen,
+        revealTarget,
+        setRevealTarget,
+        paramsReveal,
+        setParamsReveal,
+        renamingNodeId,
+        setRenamingNodeId,
+        consoleLines,
+        setConsoleLines,
+        logLines,
+        setLogLines,
+        appendLogLine,
+        requestOverrides,
+        setRequestOverrides,
+        draftRequests,
+        setDraftRequests,
+        responseStates,
+        setResponseStates,
+        focusUrlNonce,
+        setFocusUrlNonce,
+        pendingPanelFocus,
+        setPendingPanelFocus,
+        activeEditor,
+        setActiveEditor,
+        expandedFolderIds,
+        setExpandedFolderIds,
+        selectedNodeId,
+        setSelectedNodeId,
+        revealRowId,
+        setRevealRowId,
+        selectedIds,
+        setSelectedIds,
+        selectAnchorId,
+        setSelectAnchorId,
+        openRequestIds,
+        setOpenRequestIds,
+        activeRequestId,
+        setActiveRequestId,
+        activeRequestTab,
+        setActiveRequestTab,
+        activeResponseTab,
+        setActiveResponseTab,
+        preSettingsActiveId,
+        revealNonce,
+        paramsRevealNonce,
+        nodeCounter,
+        autoNameIds,
+        httpClientRef,
+        scriptRunnerRef,
+        brunoWriterRef,
+        postmanWriterRef,
+        openapiWriterRef,
+        workspaceName,
+        sendGeneration,
+        inFlightRequestId,
+        onTabsChangeRef,
+        onDraftTabsChangeRef,
+        onTreeChangeRef,
+        onActiveEnvironmentChangeRef,
+        onEnvChangeRef,
+        requestsById,
+        dirtyRequestIds,
+        editorDirty,
+        popupCanSave,
+        isWorkspaceWritable,
+        isLoading,
+        activeScopeId,
+        scopedEnvNames,
+        effectiveEnvironment,
+        isSettingsOpen,
+        isSettingsActive,
+      };
+
+      const { persistTree, saveEnv } = createPersist(internals);
+      const {
+        selectSingle,
+        focusNode,
+        selectNode,
+        revealNode,
+        selectInTree,
+        clearSelection,
+        toggleFolder,
+        collapseFolder,
+        expandFolder,
+        collapseAllFolders,
+        expandAllFolders,
+      } = createSelection(internals);
+      const {
+        closeRequest,
+        closeRequestEverywhere,
+        closeAllRequests,
+        closeOthers,
+        reorderRequests,
+        setActiveRequest,
+        requestCloseRequest,
+        requestCloseOthers,
+        requestCloseAll,
+        openSettings,
+        closeSettings,
+      } = createTabs(internals);
+
+      const {
+        setRequestBody,
+        setRequestBodyMode,
+        setRequestForm,
+        setRequestGraphqlQuery,
+        setRequestGraphqlVariables,
+        setRequestUrl,
+        setRequestMethod,
+        setRequestHttpVersion,
+        setRequestPathParams,
+        setRequestQueryParams,
+        setRequestConfig,
+        saveActiveRequest,
+        saveRequestNode,
+        saveActive,
+      } = createRequestEdits(internals, persistTree);
+
+      const {
+        createRequestNode,
+        newRequest,
+        newFolder,
+        duplicateNode,
+        beginRename,
+        commitRename,
+        cancelRename,
+        requestDeleteNode,
+        confirmPendingDelete,
+        cancelPendingDelete,
+        moveNode,
+        moveNodes,
+      } = createTreeCrud(internals, {
+        persistTree,
+        selectSingle,
+        closeRequest: closeRequestEverywhere,
+      });
+      const {
+        sendRequest,
+        cancelRequest,
+        resolveActiveWire,
+        openCodeGen,
+        closeCodeGen,
+      } = createSend(internals, { persistTree, saveEnv });
+
+      const {
+        importCurl,
+        importBruno,
+        importPostman,
+        importOpenapi,
+        openCurlImport,
+        closeCurlImport,
+      } = createImports(internals, {
+        persistTree,
+        saveEnv,
+        createRequestNode,
+        selectSingle,
+      });
+
+      const { exportBruno, exportPostman, exportOpenapi } =
+        createExports(internals);
+
+      const {
+        saveNodeConfig,
+        saveFolder,
+        saveFolderConfigDoc,
+        setFolderEnvColor,
+      } = createConfigSaves(internals, persistTree);
+
+      const {
+        openConfigEditor,
+        requestCloseEditor,
+        saveActiveEditor,
+        confirmPendingClose,
+        savePendingClose,
+        cancelPendingClose,
+      } = createEditors(internals, {
+        persistTree,
+        closeRequest,
+        closeAllRequests,
+        closeOthers,
+      });
+
+      const { setTokenValue, revealTokenSource } = createTokens(internals, {
+        persistTree,
+        saveEnv,
+        saveNodeConfig,
+        setRequestPathParams,
+      });
+
+      return {
+        tree,
+        isWorkspaceWritable,
+        isLoading,
+        consoleLines,
+        clearConsole: () => setConsoleLines([]),
+        appendConsoleLine: (line: string) =>
+          setConsoleLines((prev) => [...prev, line]),
+        expandedFolderIds,
+        selectedNodeId,
+        openRequestIds,
+        activeRequestId,
+        activeRequestTab,
+        activeResponseTab,
+        requestsById,
+        activeRequest:
+          activeRequestId !== null
+            ? (requestsById.get(activeRequestId) ?? null)
+            : null,
+        effectiveConfig:
+          activeRequestId !== null
+            ? resolveConfig(tree, activeRequestId, {
+                environment: effectiveEnvironment ?? undefined,
+              })
+            : null,
+        responseState: (id: string) =>
+          responseStates.get(id) ?? { status: "idle" },
+        // The shell border tracks the active env resolved against the focused node:
+        // the open folder editor's folder while editing, else the active request.
+        activeAccentColor: accentColorFor(
+          tree,
+          activeScopeId,
+          effectiveEnvironment,
+        ),
+        // Env combobox options are scoped to the focused node's chain (a folder with
+        // no/other envs changes what the sidebar offers); no focus -> all tree envs.
+        environmentNames: scopedEnvNames,
+        activeEnvironment: effectiveEnvironment,
+        // Exposed value = the ACTIVE request's folded `.env` (nearest folder wins,
+        // root base), so token highlighting/preview match what a send resolves. The
+        // raw root-base `processEnv` state is read directly where folding happens
+        // (sendRequest/openCodeGen/setTokenValue), not from this exposed field.
+        processEnv:
+          activeRequestId !== null
+            ? resolveProcessEnv(tree, activeRequestId, processEnv)
+            : processEnv,
+        rootProcessEnv: processEnv,
+        envText,
+        editTarget,
+        isEditorActive,
+        openConfigEditor,
+        closeEditor: requestCloseEditor,
+        saveNodeConfig,
+        saveFolder,
+        saveFolderConfigDoc,
+        setFolderEnvColor,
+        saveRequestNode,
+        saveActiveRequest,
+        dirtyRequestIds,
+        saveEnv,
+        setTokenValue,
+        revealTokenSource,
+        revealTarget,
+        paramsReveal,
+        registerActiveEditor,
+        saveActiveEditor,
+        saveActive,
+        editorDirty,
+        pendingClose,
+        popupCanSave,
+        requestCloseRequest,
+        requestCloseOthers,
+        requestCloseAll,
+        requestCloseEditor,
+        confirmPendingClose:
+          pendingOwner === null
+            ? confirmPendingClose
+            : () => forPane(pendingOwner).confirmPendingClose(),
+        savePendingClose:
+          pendingOwner === null
+            ? savePendingClose
+            : () => forPane(pendingOwner).savePendingClose(),
+        cancelPendingClose,
+        setActiveEnvironment: (name: string | null) => {
+          log.info(`[env] selected name=${name ?? "none"}`);
+          setActiveEnvironmentState(name);
+          onActiveEnvironmentChangeRef.current?.(name);
+        },
+        isSettingsOpen,
+        isSettingsActive,
+        toggleFolder,
+        collapseFolder,
+        expandFolder,
+        collapseAllFolders,
+        expandAllFolders,
+        selectNode,
+        focusNode,
+        revealNode,
+        revealRowId,
+        consumeRevealRow,
+        selectedIds,
+        selectInTree,
+        clearSelection,
+        setActiveRequest,
+        reorderRequests,
+        moveNode,
+        moveNodes,
+        closeRequest,
+        closeAllRequests,
+        renamingNodeId,
+        beginRename,
+        commitRename,
+        cancelRename,
+        newFolder,
+        duplicateNode,
+        pendingDelete,
+        requestDeleteNode,
+        confirmPendingDelete,
+        cancelPendingDelete,
+        setRequestBody,
+        setRequestBodyMode,
+        setRequestForm,
+        setRequestGraphqlQuery,
+        setRequestGraphqlVariables,
+        setRequestUrl,
+        setRequestMethod,
+        setRequestHttpVersion,
+        setRequestPathParams,
+        setRequestQueryParams,
+        setRequestConfig,
+        sendRequest,
+        cancelRequest,
+        setRequestTab: setActiveRequestTab,
+        setResponseTab: setActiveResponseTab,
+        openSettings,
+        closeSettings,
+        newRequest,
+        resolveActiveWire,
+        isCodeGenOpen,
+        openCodeGen,
+        closeCodeGen,
+        isCurlImportOpen,
+        openCurlImport,
+        closeCurlImport,
+        importCurl,
+        importBruno,
+        importPostman,
+        importOpenapi,
+        exportBruno,
+        exportPostman,
+        exportOpenapi,
+        focusUrlNonce,
+        pendingPanelFocus,
+        requestPanelFocus,
+        consumePanelFocus,
+        registerPanelGroup,
+        getPanelGroup,
+        ...paneApi,
+      };
+    };
+
+    const top = forPane(panes.focusedPaneId);
+    return top;
   }, [
     tree,
     workspaceName,
@@ -897,21 +1181,14 @@ export function WorkspaceProvider({
     selectedNodeId,
     selectedIds,
     selectAnchorId,
-    openRequestIds,
-    activeRequestId,
-    activeRequestTab,
-    activeResponseTab,
-    isSettingsOpen,
-    isSettingsActive,
+    panes,
+    editor,
+    activeEnvironment,
+    pendingClosePaneId,
     requestsById,
     responseStates,
-    effectiveEnvironment,
-    scopedEnvNames,
-    activeScopeId,
     processEnv,
     envText,
-    editTarget,
-    isEditorActive,
     dirtyRequestIds,
     requestOverrides,
     draftRequests,
@@ -947,6 +1224,25 @@ export function WorkspaceProvider({
         {children}
       </WorkspaceContext.Provider>
     </LogLinesContext.Provider>
+  );
+}
+
+// Re-provides the workspace for ONE pane's subtree: the tab fields + tab actions point at that pane
+// (not the focused one), so the tab bar and the request/folder/settings views render unchanged
+// inside each pane.
+export function PaneScope({
+  paneId,
+  children,
+}: {
+  paneId: string;
+  children: ReactNode;
+}) {
+  const workspace = useWorkspace();
+  const value = useMemo(() => workspace.paneValue(paneId), [workspace, paneId]);
+  return (
+    <WorkspaceContext.Provider value={value}>
+      {children}
+    </WorkspaceContext.Provider>
   );
 }
 

@@ -1,3 +1,4 @@
+import { PANE_ACTION_IDS } from "@pziel/pureui";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -50,6 +51,7 @@ const ACTION_IDS: ShortcutActionId[] = [
   "expand-all-folders",
   "panel-expand",
   "panel-shrink",
+  ...PANE_ACTION_IDS,
   "tree-nav-down",
   "tree-nav-up",
   "tree-nav-first",

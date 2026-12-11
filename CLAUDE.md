@@ -20,6 +20,10 @@ Briefing for Claude Code. Read [README.md](README.md) first - setup, commands, r
 
 - Read [docs/design.md](docs/design.md) before any UI change - it's the visual contract (shared with the `purequery` repo). Key rule: **no rounded corners anywhere** (`--radius` and every `--radius-*` pinned to `0rem` in `index.css`); don't raise them or add `rounded-full`/`rounded-xs`/`rounded-[..]` (token-based `rounded-{sm,md,lg}` are tolerated since they resolve to 0, but prefer stripping). Status dots are the one exception (a `size-2` filled circle). Inputs carry the autofill opt-out attrs (see `ui/input.tsx`).
 
+## Content panes
+
+- **Content panes (tmux-like splits) come from `@pziel/pureui`** (state ops, `Pane`/`PaneLayoutView`/`PaneSplit`, `useIsPaneFocused`/`useIsPaneDimmed`, `PANE_SHORTCUT_ACTIONS` + `runPaneAction`) - shared with the other pure* apps, so change pane behaviour THERE, not here. purerequest keeps only its glue: the per-pane state `{ requestTab, responseTab }` + settings merge in [src/lib/workspace/pane-state.ts](src/lib/workspace/pane-state.ts), and `WorkspaceProvider.panes`: the provider value is built per pane (`forPane`), the factories get ADAPTER setters (`setOpenRequestIds`/`setActiveRequestId`/`setActiveRequestTab`/`setEditTarget`/...) bound to that pane, the top-level value is the FOCUSED pane's (legacy `openRequestIds`/`activeRequestId` persistence mirrors it) and `PaneScope` provides `paneValue(id)` to each pane. Per-request state (`requestOverrides`/`draftRequests`/`responseStates`) is dropped only when the request is open in NO other pane; the folder config editor belongs to the pane focused when it opened. **A window-level keydown listener, a workspace-wide focus nonce or an active-editor registration inside pane content must act only when `useIsPaneFocused()` is true**, else every pane showing that surface reacts.
+
 ## Console vs Logs
 
 - **Console tab** - only request-execution output: `[pre]` / `[post]` script `console.*` (`log`/`warn`/`error` + thrown errors). Never app debug noise.

@@ -77,8 +77,13 @@ export function WorkspaceLoader({
   scriptRunner?: ScriptRunner;
   logStream?: LogStream;
 }) {
-  const { settings, saveOpenTabs, saveDraftTabs, saveActiveEnvironment } =
-    useSettings();
+  const {
+    settings,
+    saveOpenTabs,
+    saveDraftTabs,
+    savePanes,
+    saveActiveEnvironment,
+  } = useSettings();
   const workspacePath = settings.configPaths.workspace;
   const [state, setState] = useState<LoadState>(() =>
     workspacePath
@@ -91,6 +96,7 @@ export function WorkspaceLoader({
   );
   const [initialOpenRequestIds] = useState(settings.openRequestIds);
   const [initialDraftTabs] = useState(settings.draftTabs);
+  const [initialPanes] = useState(settings.panes);
 
   useEffect(() => {
     if (!workspacePath) {
@@ -244,8 +250,10 @@ export function WorkspaceLoader({
       initialLogLines={state.logLines}
       initialOpenRequestIds={initialOpenRequestIds}
       initialDraftTabs={initialDraftTabs}
+      initialPanes={initialPanes}
       onTabsChange={saveOpenTabs}
       onDraftTabsChange={saveDraftTabs}
+      onPanesChange={savePanes}
       onTreeChange={(tree) =>
         fs.writeWorkspace(workspacePath ?? "", serialize(tree, workspaceName))
       }

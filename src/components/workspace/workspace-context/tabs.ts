@@ -1,9 +1,18 @@
+import {
+  closePaneAllTabs,
+  closePaneOtherTabs,
+  closePaneTab,
+  paneIds,
+  removeTabEverywhere,
+} from "@pziel/pureui";
 import { SETTINGS_TAB_ID } from "@/components/workspace/pane-tabs";
 import type { WorkspaceInternals } from "@/components/workspace/workspace-context/types";
 import { log } from "@/lib/logging/log";
 
 export type TabsApi = {
   closeRequest: (id: string) => void;
+  // Closes the tab in EVERY pane and drops its per-request state (a deleted request).
+  closeRequestEverywhere: (id: string) => void;
   closeAllRequests: () => void;
   closeOthers: (id: string) => void;
   reorderRequests: (nextIds: string[]) => void;
@@ -17,6 +26,9 @@ export type TabsApi = {
 
 export function createTabs(internals: WorkspaceInternals): TabsApi {
   const {
+    paneId,
+    panes,
+    setPanes,
     openRequestIds,
     activeRequestId,
     dirtyRequestIds,
@@ -34,73 +46,62 @@ export function createTabs(internals: WorkspaceInternals): TabsApi {
   const nameOf = (id: string) =>
     JSON.stringify(requestsById.get(id)?.name ?? id);
 
-  const closeRequest = (id: string) => {
-    setOpenRequestIds((current) => {
-      const index = current.indexOf(id);
-      if (index === -1) {
+  // The tabs open in the OTHER panes: their per-request state (edits, draft, response) must
+  // survive a close in this pane.
+  const openElsewhere = new Set(
+    paneIds(panes.layout)
+      .filter((id) => id !== paneId)
+      .flatMap((id) => panes.panes[id]?.tabIds ?? []),
+  );
+
+  // Drops the per-request state of the given ids (a closed draft is discarded entirely, never
+  // written to disk).
+  const discard = (ids: string[]) => {
+    const drop = <V>(current: Map<string, V>) => {
+      if (!ids.some((id) => current.has(id))) {
         return current;
       }
-      const next = current.filter((openId) => openId !== id);
-      setActiveRequestId((active) => {
-        if (active !== id) {
-          return active;
-        }
-        return next[Math.min(index, next.length - 1)] ?? null;
+      const next = new Map(current);
+      ids.forEach((id) => {
+        next.delete(id);
       });
       return next;
-    });
-    setRequestOverrides((current) => {
-      if (!current.has(id)) {
-        return current;
-      }
-      const next = new Map(current);
-      next.delete(id);
-      return next;
-    });
-    // Closing a draft tab discards it entirely (never written to disk).
-    setDraftRequests((current) => {
-      if (!current.has(id)) {
-        return current;
-      }
-      const next = new Map(current);
-      next.delete(id);
-      return next;
-    });
-    setResponseStates((current) => {
-      if (!current.has(id)) {
-        return current;
-      }
-      const next = new Map(current);
-      next.delete(id);
-      return next;
-    });
+    };
+    setRequestOverrides(drop);
+    setDraftRequests(drop);
+    setResponseStates(drop);
+  };
+
+  const closeRequest = (id: string) => {
+    setPanes((current) => closePaneTab(current, paneId, id));
+    if (!openElsewhere.has(id)) {
+      discard([id]);
+    }
+  };
+
+  const closeRequestEverywhere = (id: string) => {
+    setPanes((current) => removeTabEverywhere(current, id));
+    discard([id]);
   };
 
   const closeAllRequests = () => {
-    setOpenRequestIds([]);
-    setActiveRequestId(null);
-    setRequestOverrides(new Map());
-    setDraftRequests(new Map());
-    setResponseStates(new Map());
+    setPanes((current) => closePaneAllTabs(current, paneId));
+    discard(openRequestIds.filter((id) => !openElsewhere.has(id)));
   };
 
   const closeOthers = (id: string) => {
-    setOpenRequestIds((current) => (current.includes(id) ? [id] : current));
-    setActiveRequestId(id);
+    setPanes((current) => closePaneOtherTabs(current, paneId, id));
     setIsEditorActive(false);
-    setRequestOverrides((current) => {
-      const kept = current.get(id);
-      return kept === undefined ? new Map() : new Map([[id, kept]]);
-    });
-    setDraftRequests((current) => {
-      const kept = current.get(id);
-      return kept === undefined ? new Map() : new Map([[id, kept]]);
-    });
-    setResponseStates((current) => {
-      const kept = current.get(id);
-      return kept === undefined ? new Map() : new Map([[id, kept]]);
-    });
+    discard(
+      openRequestIds.filter(
+        (openId) => openId !== id && !openElsewhere.has(openId),
+      ),
+    );
   };
+
+  // A dirty tab still open in another pane closes without the confirm: its edits stay there.
+  const isDirtyHereOnly = (id: string) =>
+    dirtyRequestIds.has(id) && !openElsewhere.has(id);
 
   const reorderRequests = (nextIds: string[]) =>
     setOpenRequestIds((current) => {
@@ -118,7 +119,7 @@ export function createTabs(internals: WorkspaceInternals): TabsApi {
 
   const requestCloseRequest = (id: string) => {
     log.info(`[tabs] close id=${id} name=${nameOf(id)} count=1`);
-    if (dirtyRequestIds.has(id)) {
+    if (isDirtyHereOnly(id)) {
       setPendingClose({ kind: "one", id });
       return;
     }
@@ -127,7 +128,7 @@ export function createTabs(internals: WorkspaceInternals): TabsApi {
 
   const requestCloseAll = () => {
     log.info(`[tabs] close all count=${openRequestIds.length}`);
-    const hasDirtyOpen = openRequestIds.some((id) => dirtyRequestIds.has(id));
+    const hasDirtyOpen = openRequestIds.some(isDirtyHereOnly);
     if (hasDirtyOpen) {
       setPendingClose({ kind: "all" });
       return;
@@ -143,7 +144,7 @@ export function createTabs(internals: WorkspaceInternals): TabsApi {
       return;
     }
     const hasDirtyOther = openRequestIds.some(
-      (openId) => openId !== id && dirtyRequestIds.has(openId),
+      (openId) => openId !== id && isDirtyHereOnly(openId),
     );
     if (hasDirtyOther) {
       setPendingClose({ kind: "others", id });
@@ -186,6 +187,7 @@ export function createTabs(internals: WorkspaceInternals): TabsApi {
 
   return {
     closeRequest,
+    closeRequestEverywhere,
     closeAllRequests,
     closeOthers,
     reorderRequests,

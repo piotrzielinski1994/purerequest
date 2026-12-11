@@ -1,3 +1,4 @@
+import type { PaneDirection, SplitOrientation } from "@pziel/pureui";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { GroupImperativeHandle } from "react-resizable-panels";
 import type { HttpClient, HttpRequest, ResponseState } from "@/lib/http/model";
@@ -28,6 +29,7 @@ import type { OpenapiExportWriter } from "@/lib/openapi/writer";
 import type { PostmanFileMap } from "@/lib/postman/postman-to-tree";
 import type { PostmanExportWriter } from "@/lib/postman/writer";
 import type { LogLine } from "@/lib/workspace/log-line";
+import type { PanesState } from "@/lib/workspace/pane-state";
 
 // A promoted-on-save "new request" tab: the pristine request plus where it lands
 // in the tree when saved.
@@ -39,6 +41,12 @@ export type DraftEntry = { request: RequestNode; placement: MoveTarget };
 // with the exact same recompute timing the inline closures had. Refs are passed
 // as the ref objects (not `.current`) so async paths read live values.
 export type WorkspaceInternals = {
+  // The content pane this bag is bound to: the tab fields + setters below (openRequestIds,
+  // activeRequestId, activeRequestTab/activeResponseTab, editTarget/isEditorActive) read and
+  // write THAT pane. `panes`/`setPanes` are the whole pane state, for ops that span panes.
+  paneId: string;
+  panes: PanesState;
+  setPanes: Dispatch<SetStateAction<PanesState>>;
   // State
   tree: TreeNode[];
   setTree: Dispatch<SetStateAction<TreeNode[]>>;
@@ -414,4 +422,18 @@ export type WorkspaceContextValue = {
     handle: PanelGroupHandle | null,
   ) => void;
   getPanelGroup: (key: PanelGroupKey) => PanelGroupHandle | null;
+  // Content panes (tmux-like splits, shared @pziel/pureui logic). Every tab field and tab action
+  // above reads/acts on the FOCUSED pane; paneValue(id) is the same value bound to one pane
+  // (what PaneScope provides to that pane's subtree).
+  panes: PanesState;
+  focusPane: (paneId: string) => void;
+  // Splits the focused pane (horizontal = new pane on the right, vertical = below); returns the
+  // new pane id.
+  splitPane: (orientation: SplitOrientation) => string;
+  // Closes the focused pane with its tabs; returns the pane that takes the focus (null = only one).
+  closePane: () => string | null;
+  // Focuses the neighbour pane in a direction; returns its id, or null when there is none.
+  focusPaneInDirection: (direction: PaneDirection) => string | null;
+  setPaneSplitRatio: (splitId: string, ratio: number) => void;
+  paneValue: (paneId: string) => WorkspaceContextValue;
 };

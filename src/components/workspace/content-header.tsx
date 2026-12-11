@@ -21,6 +21,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
   cn,
+  useIsPaneDimmed,
 } from "@pziel/pureui";
 import { Folder, Plus, Settings, X } from "lucide-react";
 import { useState } from "react";
@@ -56,6 +57,7 @@ function SortableTab({
   label,
   icon,
   isActive,
+  isDimmed,
   isDirty,
   canCloseOthers,
   closeLabel,
@@ -69,6 +71,7 @@ function SortableTab({
   label: React.ReactNode;
   icon: React.ReactNode;
   isActive: boolean;
+  isDimmed: boolean;
   isDirty: boolean;
   canCloseOthers: boolean;
   closeLabel: string;
@@ -106,7 +109,12 @@ function SortableTab({
             "group flex h-full cursor-grab touch-none items-center gap-1.5 border-r px-3 text-sm hover:bg-accent active:cursor-grabbing",
             isDragging && "opacity-50",
             isActive
-              ? "-mb-px h-[calc(100%+1px)] bg-accent text-foreground shadow-[inset_0_-2px_0_0_var(--primary)]"
+              ? cn(
+                  "-mb-px h-[calc(100%+1px)] bg-accent text-foreground",
+                  isDimmed
+                    ? "shadow-[inset_0_-1px_0_0_var(--border)]"
+                    : "shadow-[inset_0_-2px_0_0_var(--primary)]",
+                )
               : "bg-transparent text-muted-foreground",
           )}
         >
@@ -149,12 +157,14 @@ function SortableTab({
 function SortableEditorTab({
   label,
   isActive,
+  isDimmed,
   isDirty,
   onActivate,
   onClose,
 }: {
   label: React.ReactNode;
   isActive: boolean;
+  isDimmed: boolean;
   isDirty: boolean;
   onActivate: () => void;
   onClose: () => void;
@@ -182,7 +192,12 @@ function SortableEditorTab({
         "group flex h-full cursor-grab touch-none items-center gap-1 border-r px-3 text-sm hover:bg-accent active:cursor-grabbing",
         isDragging && "opacity-50",
         isActive
-          ? "-mb-px h-[calc(100%+1px)] bg-accent text-foreground shadow-[inset_0_-2px_0_0_var(--primary)]"
+          ? cn(
+              "-mb-px h-[calc(100%+1px)] bg-accent text-foreground",
+              isDimmed
+                ? "shadow-[inset_0_-1px_0_0_var(--border)]"
+                : "shadow-[inset_0_-2px_0_0_var(--primary)]",
+            )
           : "bg-transparent text-muted-foreground",
       )}
     >
@@ -233,6 +248,8 @@ export function ContentHeader() {
   const contextMenuBindings = resolveShortcuts(useShortcutOverrides())[
     "open-context-menu"
   ];
+  // With 2+ panes, an unfocused pane's active tab drops its --primary underline.
+  const isDimmed = useIsPaneDimmed();
 
   // Where the editor tab sits among the request/Settings tabs. Session-only UI
   // state (the editor is a transient editTarget slot, never persisted); defaults
@@ -299,6 +316,7 @@ export function ContentHeader() {
                     key={id}
                     label={editorTabLabel(editTarget, tree)}
                     isActive={isEditorActive}
+                    isDimmed={isDimmed}
                     isDirty={editorDirty}
                     onActivate={() => openConfigEditor(editTarget.id)}
                     onClose={closeEditor}
@@ -307,6 +325,7 @@ export function ContentHeader() {
               }
               const closeHandlers = {
                 canCloseOthers: openRequestIds.length > 1,
+                isDimmed,
                 onClose: () => requestCloseRequest(id),
                 onCloseOthers: () => requestCloseOthers(id),
                 onCloseAll: () => requestCloseAll(),

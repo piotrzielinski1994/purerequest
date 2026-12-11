@@ -7,6 +7,7 @@ import {
 import { safeNormalize } from "@/lib/shortcuts/resolve";
 import type { RequestNode } from "@/lib/workspace/model";
 import type { MoveTarget } from "@/lib/workspace/move";
+import { mergePanes, type PanesState } from "@/lib/workspace/pane-state";
 
 // A session "new request" tab kept in app settings (NOT the workspace on disk) so
 // an unsaved draft survives an app restart. `placement` is where it promotes into
@@ -105,6 +106,9 @@ export type Settings = {
   activeRequestId: string | null;
   // Unsaved "new request" draft tabs (kept across restarts; not on disk).
   draftTabs: DraftTab[];
+  // Content pane layout (splits + per-pane tabs). Absent or malformed: one pane is built from
+  // openRequestIds/activeRequestId, which keep mirroring the focused pane.
+  panes?: PanesState;
   theme: ThemeSettings;
   configPaths: ConfigPaths;
   activeEnvironment?: string;
@@ -362,6 +366,7 @@ export function mergeSettings(defaults: Settings, partial: unknown): Settings {
     return defaults;
   }
   const openRequestIds = mergeOpenRequestIds(partial.openRequestIds);
+  const panes = mergePanes(partial.panes);
   const draftTabs = mergeDraftTabs(partial.draftTabs);
   const draftIds = new Set(draftTabs.map((draft) => draft.id));
   const activeRequestId =
@@ -389,6 +394,7 @@ export function mergeSettings(defaults: Settings, partial: unknown): Settings {
     openRequestIds,
     activeRequestId,
     draftTabs,
+    ...(panes ? { panes } : {}),
     theme: mergeTheme(defaults.theme, partial.theme),
     // A top-level `workspacePath` (pre-configPaths) migrates into
     // `configPaths.workspace` unless that already holds a path.
