@@ -29,6 +29,8 @@ npm install
 | --- | --- |
 | `npm start` | Run the app in development (`tauri dev`). |
 | `npm run tauri build` | Build the distributable desktop bundle. |
+| `npm run storybook` | Run Storybook for the app's components on port 6006. |
+| `npm run build-storybook` | Build the static Storybook into `storybook-static/`. |
 
 ## Installing
 
