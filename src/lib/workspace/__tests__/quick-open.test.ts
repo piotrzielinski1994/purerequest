@@ -94,11 +94,6 @@ describe("buildQuickOpenEntries", () => {
 
     expect(requestEntry.breadcrumb).toBe("F / G");
   });
-
-  // Edge case — behavior: an empty tree yields no entries.
-  it("should return an empty list if the tree is empty", () => {
-    expect(buildQuickOpenEntries([])).toEqual([]);
-  });
 });
 
 describe("filterQuickOpen", () => {

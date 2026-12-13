@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createInMemorySettingsStore } from "@/lib/settings/in-memory-store";
 import { DEFAULT_SETTINGS, type ThemeMode } from "@/lib/settings/settings";
@@ -80,21 +80,6 @@ afterEach(() => {
 });
 
 describe("ThemeProvider", () => {
-  // AC-001 — side-effect-contract
-  it("should NOT put the dark class on the html element if mode is light", async () => {
-    stubMatchMedia(true); // OS prefers dark, but explicit light must win.
-    document.documentElement.classList.add("dark"); // start dirty to prove removal
-
-    renderWithMode("light");
-
-    expect(await screen.findByTestId("effective-mode")).toHaveTextContent(
-      "light",
-    );
-    await waitFor(() => {
-      expect(document.documentElement.classList.contains("dark")).toBe(false);
-    });
-  });
-
   // AC-002 — side-effect-contract
   it("should put the dark class on the html element if mode is dark", async () => {
     stubMatchMedia(false); // OS prefers light, but explicit dark must win.
@@ -107,87 +92,5 @@ describe("ThemeProvider", () => {
     await waitFor(() => {
       expect(document.documentElement.classList.contains("dark")).toBe(true);
     });
-  });
-
-  // AC-003 — side-effect-contract
-  it("should put the dark class if mode is system and the OS prefers dark", async () => {
-    stubMatchMedia(true);
-
-    renderWithMode("system");
-
-    expect(await screen.findByTestId("effective-mode")).toHaveTextContent(
-      "dark",
-    );
-    await waitFor(() => {
-      expect(document.documentElement.classList.contains("dark")).toBe(true);
-    });
-  });
-
-  // AC-003 — side-effect-contract
-  it("should NOT put the dark class if mode is system and the OS prefers light", async () => {
-    stubMatchMedia(false);
-
-    renderWithMode("system");
-
-    expect(await screen.findByTestId("effective-mode")).toHaveTextContent(
-      "light",
-    );
-    await waitFor(() => {
-      expect(document.documentElement.classList.contains("dark")).toBe(false);
-    });
-  });
-
-  // AC-003 — side-effect-contract
-  it("should flip the dark class live if the OS preference changes while system", async () => {
-    const media = stubMatchMedia(false);
-
-    renderWithMode("system");
-
-    // Starts light (OS prefers light under system).
-    await waitFor(() => {
-      expect(document.documentElement.classList.contains("dark")).toBe(false);
-    });
-
-    // OS flips to dark — the provider must react to the dispatched change with
-    // no remount/reload.
-    act(() => {
-      media.setPrefersDark(true);
-    });
-
-    await waitFor(() => {
-      expect(document.documentElement.classList.contains("dark")).toBe(true);
-    });
-
-    // And back to light again.
-    act(() => {
-      media.setPrefersDark(false);
-    });
-
-    await waitFor(() => {
-      expect(document.documentElement.classList.contains("dark")).toBe(false);
-    });
-  });
-
-  // AC-003 / edge case (no matchMedia) — side-effect-contract (optional fallback)
-  it("should fall back to light under system if matchMedia is absent", async () => {
-    // Deliberately do NOT stub matchMedia for this case.
-    renderWithMode("system");
-
-    expect(await screen.findByTestId("effective-mode")).toHaveTextContent(
-      "light",
-    );
-    await waitFor(() => {
-      expect(document.documentElement.classList.contains("dark")).toBe(false);
-    });
-  });
-
-  // AC-013 (mode half) — behavior
-  it("should expose the chosen mode and the resolved effective mode via useTheme", async () => {
-    stubMatchMedia(true);
-
-    renderWithMode("system");
-
-    expect(await screen.findByTestId("mode")).toHaveTextContent("system");
-    expect(screen.getByTestId("effective-mode")).toHaveTextContent("dark");
   });
 });

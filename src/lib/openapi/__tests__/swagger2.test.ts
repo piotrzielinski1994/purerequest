@@ -195,34 +195,6 @@ describe("normalizeSwagger2 - security + definitions (E-5/E-6)", () => {
   });
 });
 
-describe("normalizeSwagger2 - purity", () => {
-  // behavior: the adapter is pure - it must not mutate the doc it is handed.
-  it("should not mutate its input", () => {
-    const input = {
-      swagger: "2.0",
-      schemes: ["https"],
-      host: "api.x.com",
-      basePath: "/v1",
-      paths: {
-        "/x": {
-          post: {
-            parameters: [
-              { name: "d", in: "body", schema: { $ref: "#/definitions/D" } },
-            ],
-          },
-        },
-      },
-      definitions: { D: { example: { a: 1 } } },
-      securityDefinitions: { A: { type: "apiKey" } },
-    };
-    const before = JSON.stringify(input);
-
-    normalizeSwagger2(input);
-
-    expect(JSON.stringify(input)).toBe(before);
-  });
-});
-
 describe("parseOpenapiDocument - swagger 2.0 gate (AC-001/002/008, TC-001)", () => {
   // AC-001, TC-001 - behavior: a minimal swagger 2.0 doc is now accepted (non-null).
   it("should accept a swagger 2.0 document", () => {

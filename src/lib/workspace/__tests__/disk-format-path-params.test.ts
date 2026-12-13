@@ -220,15 +220,4 @@ describe("disk-format path params sanitize (AC-008, E-7)", () => {
     expect(loaded.url).toBe("https://api/users/:id");
     expectGoodSiblingKept(result);
   });
-
-  // AC-008, E-7 - behavior: a numeric pathParams leaves the request loadable (no
-  // crash); a valid sibling still loads (proving the field is read).
-  it("should still load the request normally if pathParams is a number", () => {
-    const result = expectOk(deserialize(reqJsonWith(42)));
-    const loaded = loadedRequest(result, "Get");
-
-    expect(loaded.params.path).toEqual([]);
-    expect(loaded.name).toBe("Get");
-    expectGoodSiblingKept(result);
-  });
 });

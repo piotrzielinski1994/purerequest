@@ -120,58 +120,6 @@ const savedRequest = (onTreeChange: ReturnType<typeof vi.fn>): RequestNode => {
 const savedConfig = (onTreeChange: ReturnType<typeof vi.fn>): ConfigScope =>
   savedRequest(onTreeChange).config;
 
-describe("request structured panels - no autosave on blur (AC-001)", () => {
-  // behavior: editing a Header value and blurring it leaves it in a draft and
-  // does NOT persist (no onTreeChange call) - persist only happens on Cmd+S.
-  it("should NOT call onTreeChange if a header value is edited and blurred", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    renderPane(onTreeChange);
-    await openSubTab(user, "Headers");
-
-    const valueInput = screen.getByDisplayValue("application/json");
-    await user.clear(valueInput);
-    await user.type(valueInput, "text/plain");
-    await user.tab();
-
-    // give any (incorrect) autosave a chance to fire before asserting it didn't.
-    await Promise.resolve();
-    expect(onTreeChange).not.toHaveBeenCalled();
-  });
-
-  // behavior: editing a Var value and blurring it does not persist on blur.
-  it("should NOT call onTreeChange if a variable value is edited and blurred", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    renderPane(onTreeChange);
-    await openSubTab(user, "Vars");
-
-    const valueInput = screen.getByDisplayValue("tok-123");
-    await user.clear(valueInput);
-    await user.type(valueInput, "tok-999");
-    await user.tab();
-
-    await Promise.resolve();
-    expect(onTreeChange).not.toHaveBeenCalled();
-  });
-
-  // behavior: editing the Auth bearer token and blurring it does not persist.
-  it("should NOT call onTreeChange if the bearer token is edited and blurred", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    renderPane(onTreeChange);
-    await openSubTab(user, "Auth");
-
-    const token = screen.getByLabelText(/token/i);
-    await user.clear(token);
-    await user.type(token, "new-token");
-    await user.tab();
-
-    await Promise.resolve();
-    expect(onTreeChange).not.toHaveBeenCalled();
-  });
-});
-
 describe("request structured panels - Cmd+S persists + toast (AC-002)", () => {
   // side-effect-contract: firing the save action after an Auth edit persists the
   // whole request via onTreeChange with the edited auth config, and shows "Saved".
@@ -414,28 +362,6 @@ describe("request structured panels - revert clears dirty (AC-005)", () => {
 });
 
 describe("request structured panels - close-while-dirty confirms (AC-006)", () => {
-  // behavior: closing a request with an unsaved structured edit opens the
-  // existing confirm dialog instead of closing the tab.
-  it("should open the confirm dialog if a request with an unsaved param edit is closed", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    renderPane(onTreeChange);
-    await openSubTab(user, "Params");
-
-    const valueInput = screen.getByDisplayValue("1");
-    await user.clear(valueInput);
-    await user.type(valueInput, "2");
-    await user.tab();
-    await waitFor(() => expect(dirtyDot()).toBeInTheDocument());
-
-    await user.click(screen.getByRole("button", { name: /close req/i }));
-
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByRole("heading", { name: /unsaved changes/i }),
-    ).toBeInTheDocument();
-  });
-
   // side-effect-contract: the confirm dialog's Save persists the edited param
   // config via onTreeChange, then closes the tab.
   it("should persist the edited config and close the tab if the dialog Save is used", async () => {

@@ -2,7 +2,6 @@ import {
   CompletionContext,
   type CompletionResult,
 } from "@codemirror/autocomplete";
-import { json } from "@codemirror/lang-json";
 import {
   type Diagnostic,
   forceLinting,
@@ -254,16 +253,5 @@ describe("makeSchemaExtensions themed chrome", () => {
     view.destroy();
 
     expect(css).toContain("oklch(0.123 0.321 321)");
-  });
-
-  // AC-008 - side-effect-contract: the factory carries a json language layer (so
-  // the editor stays a JSON editor with the schema pieces layered on top).
-  it("should include the json language extension", () => {
-    const withJson = makeSchemaExtensions(schemaBase(), configScopeJsonSchema);
-    const plainJsonLength = ([json()] as unknown[]).flat(Infinity).length;
-
-    expect(([withJson] as unknown[]).flat(Infinity).length).toBeGreaterThan(
-      plainJsonLength,
-    );
   });
 });

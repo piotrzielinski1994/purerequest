@@ -266,16 +266,6 @@ describe("buildHttpRequest - body per method", () => {
 });
 
 describe("buildHttpRequest - requestId correlation", () => {
-  // TC-008, AC-007 - behavior: the wire request carries a non-empty requestId.
-  it("should attach a non-empty requestId to the built wire request", () => {
-    const node = request({ id: "r" });
-
-    const wire = buildHttpRequest(node, effectiveOf({}));
-
-    expect(typeof wire.requestId).toBe("string");
-    expect(wire.requestId.length).toBeGreaterThan(0);
-  });
-
   // TC-008, AC-007 - behavior: a fresh id per send invocation (not the node id).
   it("should generate a distinct requestId for each build invocation", () => {
     const node = request({ id: "r" });

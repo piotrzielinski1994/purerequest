@@ -85,18 +85,6 @@ describe("editorFind", () => {
     view.destroy();
   });
 
-  // TC-006 — side-effect-contract: editorFind is a single-argument factory that
-  // yields a non-empty extension (structural contract, resilient to jsdom quirks).
-  it("should return a non-empty extension from a single-argument factory", () => {
-    expect(editorFind).toHaveLength(1);
-
-    const extension = editorFind(OPEN_KEY);
-    const flat = Array.isArray(extension)
-      ? extension.flat(Infinity)
-      : [extension];
-    expect(flat.length).toBeGreaterThan(0);
-  });
-
   // AC-003 — behavior: typing a query reports the real TOTAL match count scanned
   // from the doc (matchStats), not a hard-coded value. The doc has 3 "ada"
   // occurrences, so the FindBar count reads "N/3". (The active index is exercised

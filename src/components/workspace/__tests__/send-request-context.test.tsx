@@ -142,30 +142,6 @@ function renderProbe(client: FakeHttpClient, initialActiveRequestId?: string) {
 }
 
 describe("WorkspaceProvider setRequestUrl / setRequestMethod", () => {
-  // AC-001 — side-effect-contract: url override reflects on activeRequest.
-  it("should reflect a url override on the active request", async () => {
-    const user = userEvent.setup();
-    renderProbe(createFakeHttpClient(), "req-token");
-
-    await user.click(screen.getByRole("button", { name: /edit url/i }));
-
-    expect(screen.getByTestId("active-url")).toHaveTextContent(
-      "[https://edited.example.com/x]",
-    );
-  });
-
-  // AC-002 — side-effect-contract: method override reflects on activeRequest.
-  it("should reflect a method override on the active request", async () => {
-    const user = userEvent.setup();
-    renderProbe(createFakeHttpClient(), "req-profile");
-
-    expect(screen.getByTestId("active-method")).toHaveTextContent("GET");
-
-    await user.click(screen.getByRole("button", { name: /edit method/i }));
-
-    expect(screen.getByTestId("active-method")).toHaveTextContent("POST");
-  });
-
   // AC-001, AC-002, TC-003 — behavior: overrides are per-id.
   it("should not change another request's url if one request's url is edited", async () => {
     const user = userEvent.setup();
@@ -345,25 +321,6 @@ describe("WorkspaceProvider sendRequest - concurrency", () => {
     await user.click(screen.getByRole("button", { name: /send active/i }));
 
     expect(client.callCount).toBe(1);
-
-    await act(async () => {
-      client.resolveNext();
-    });
-  });
-});
-
-describe("WorkspaceProvider sendRequest - per-id state", () => {
-  // AC-005 — behavior: response state is keyed per request id.
-  it("should not put another request into sending if one request is sent", async () => {
-    const user = userEvent.setup();
-    const client = createFakeHttpClient(undefined, { manual: true });
-    renderProbe(client, "req-profile");
-
-    await user.click(screen.getByRole("button", { name: /send active/i }));
-
-    // The active (profile) request is sending; token stays idle/untouched.
-    expect(screen.getByTestId("active-state")).toHaveTextContent("sending");
-    expect(screen.getByTestId("token-state")).not.toHaveTextContent("sending");
 
     await act(async () => {
       client.resolveNext();

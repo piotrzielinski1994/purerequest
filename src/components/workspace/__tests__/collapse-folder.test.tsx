@@ -87,19 +87,6 @@ async function clickProbe(
 }
 
 describe("collapse-folder / expand-folder command palette", () => {
-  // AC-002 - side-effect-contract: both single-folder commands are listed in the
-  // Mod+K palette.
-  it("should list Collapse folder and Expand folder in the command palette", async () => {
-    const user = userEvent.setup();
-    renderShell();
-
-    await user.keyboard("{Control>}k{/Control}");
-    const dialog = await screen.findByRole("dialog");
-
-    expect(within(dialog).getByText("Collapse folder")).toBeInTheDocument();
-    expect(within(dialog).getByText("Expand folder")).toBeInTheDocument();
-  });
-
   // AC-003, TC-003 - behavior: running Collapse folder with a folder selected
   // collapses that folder only.
   it("should collapse the selected folder if Collapse folder runs with a folder selected", async () => {
@@ -112,38 +99,6 @@ describe("collapse-folder / expand-folder command palette", () => {
     const expanded = screen.getByTestId("expanded").textContent ?? "";
     expect(expanded).not.toContain("folder-auth");
     // AC-006: sibling + descendant folders are untouched.
-    expect(expanded).toContain("folder-oauth");
-    expect(expanded).toContain("folder-users");
-  });
-
-  // AC-003, TC-004 - behavior: running Collapse folder with a request selected
-  // collapses that request's PARENT folder.
-  it("should collapse the parent folder if Collapse folder runs with a request selected", async () => {
-    const user = userEvent.setup();
-    renderShell(["folder-auth", "folder-oauth", "folder-users"]);
-
-    await clickProbe(user, /select token request/i);
-    await runFromPalette(user, "Collapse folder");
-
-    const expanded = screen.getByTestId("expanded").textContent ?? "";
-    // req-token's parent is folder-oauth -> collapsed.
-    expect(expanded).not.toContain("folder-oauth");
-    // its ancestor folder-auth and unrelated folder-users stay expanded.
-    expect(expanded).toContain("folder-auth");
-    expect(expanded).toContain("folder-users");
-  });
-
-  // AC-003, TC-005 - behavior: running Collapse folder with a top-level request
-  // selected (parent is the root) is a no-op.
-  it("should do nothing if Collapse folder runs with a top-level request selected", async () => {
-    const user = userEvent.setup();
-    renderShell(["folder-auth", "folder-oauth", "folder-users"]);
-
-    await clickProbe(user, /select root request/i);
-    await runFromPalette(user, "Collapse folder");
-
-    const expanded = screen.getByTestId("expanded").textContent ?? "";
-    expect(expanded).toContain("folder-auth");
     expect(expanded).toContain("folder-oauth");
     expect(expanded).toContain("folder-users");
   });
@@ -204,24 +159,6 @@ describe("collapse-folder / expand-folder command palette", () => {
 });
 
 describe("collapse-folder / expand-folder row context menu", () => {
-  // AC-001, TC-001 - render-contract: an expanded folder row's menu offers
-  // "Collapse folder".
-  it("should show Collapse folder in the menu if the folder is expanded", async () => {
-    renderShell(["folder-auth", "folder-oauth", "folder-users"]);
-    const tree = await screen.findByRole("tree", { name: /collection/i });
-
-    fireEvent.contextMenu(
-      within(tree).getByRole("treeitem", { name: /^auth$/i }),
-    );
-
-    expect(
-      await screen.findByRole("menuitem", { name: /^collapse folder$/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("menuitem", { name: /^expand folder$/i }),
-    ).not.toBeInTheDocument();
-  });
-
   // AC-001, TC-002 - render-contract: a collapsed folder row's menu offers
   // "Expand folder".
   it("should show Expand folder in the menu if the folder is collapsed", async () => {

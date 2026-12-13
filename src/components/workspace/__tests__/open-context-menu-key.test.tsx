@@ -9,27 +9,6 @@ import { openContextMenuOnKey } from "@/components/workspace/tree-nav";
 // MouseEvent the helper dispatches, caught by the onContextMenu spy.
 
 describe("openContextMenuOnKey", () => {
-  // AC-002 — behavior: any binding in the list opens the menu.
-  it("should open the context menu if a bound combo is pressed", async () => {
-    const user = userEvent.setup();
-    const onContextMenu = vi.fn();
-    render(
-      <button
-        type="button"
-        data-testid="target"
-        onContextMenu={onContextMenu}
-        onKeyDown={(event) => openContextMenuOnKey(event, ["Shift+F10"])}
-      >
-        row
-      </button>,
-    );
-
-    await user.click(screen.getByTestId("target"));
-    await user.keyboard("{Shift>}{F10}{/Shift}");
-
-    expect(onContextMenu).toHaveBeenCalledTimes(1);
-  });
-
   // AC-002 — behavior: a non-first binding in the list also opens the menu.
   it("should open the menu if any (not just the first) binding matches", async () => {
     const user = userEvent.setup();

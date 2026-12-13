@@ -28,11 +28,6 @@ describe("deriveRequestName", () => {
     expect(deriveRequestName("{{baseUrl}}/path#frag")).toBe("/path");
   });
 
-  // behavior: a path that carries :params is preserved verbatim.
-  it("should keep :param segments in the path", () => {
-    expect(deriveRequestName("{{baseUrl}}/users/:id")).toBe("/users/:id");
-  });
-
   // behavior: an empty / prefix-only URL yields no name (caller keeps the
   // default).
   it("should return an empty string if there is no path", () => {

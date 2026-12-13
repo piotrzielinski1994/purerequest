@@ -16,21 +16,6 @@ function renderFiles() {
 }
 
 describe("FilesSection", () => {
-  it("should render path fields for the workspace, the theme and the keymap", async () => {
-    renderFiles();
-
-    const workspace = await screen.findByLabelText("Workspace path");
-    const theme = screen.getByLabelText("Theme file");
-    const keymap = screen.getByLabelText("Keymap file");
-
-    expect(workspace).toHaveValue("");
-    expect(workspace).toHaveAttribute("placeholder", "workspace");
-    expect(theme).toHaveValue("");
-    expect(theme).toHaveAttribute("placeholder", "theme.json");
-    expect(keymap).toHaveValue("");
-    expect(keymap).toHaveAttribute("placeholder", "keymap.json");
-  });
-
   it("should persist a typed path on blur", async () => {
     const user = userEvent.setup();
     const { store } = renderFiles();

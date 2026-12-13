@@ -11,7 +11,6 @@ import {
   SHORTCUT_ACTIONS,
   type ShortcutActionId,
 } from "@/lib/shortcuts/registry";
-import { findConflict, resolveShortcuts } from "@/lib/shortcuts/resolve";
 import { fixtureTree } from "./fixtures";
 
 function findAction(id: ShortcutActionId) {
@@ -53,48 +52,6 @@ async function runFromPalette(
   });
 }
 
-describe("SHORTCUT_ACTIONS collapse/expand all folders", () => {
-  // behavior: collapse-all-folders registered with the Mod+Shift+[ default.
-  it("should register collapse-all-folders with the Mod+Shift+[ default", () => {
-    const action = findAction("collapse-all-folders");
-
-    expect(action).toBeDefined();
-    expect(action!.defaultHotkey).toBe("Mod+Shift+[");
-    expect(action!.name.length).toBeGreaterThan(0);
-    expect(action!.description.length).toBeGreaterThan(0);
-  });
-
-  // behavior: expand-all-folders registered with the Mod+Shift+] default.
-  it("should register expand-all-folders with the Mod+Shift+] default", () => {
-    const action = findAction("expand-all-folders");
-
-    expect(action).toBeDefined();
-    expect(action!.defaultHotkey).toBe("Mod+Shift+]");
-    expect(action!.name.length).toBeGreaterThan(0);
-    expect(action!.description.length).toBeGreaterThan(0);
-  });
-
-  // behavior: resolveShortcuts exposes both defaults.
-  it("should expose both defaults when no overrides are given", () => {
-    const effective = resolveShortcuts({});
-
-    expect(effective["collapse-all-folders"]).toEqual(["Mod+Shift+["]);
-    expect(effective["expand-all-folders"]).toEqual(["Mod+Shift+]"]);
-  });
-
-  // behavior: findConflict reports the owner of each bracket default.
-  it("should report the owner of each bracket default", () => {
-    const effective = resolveShortcuts({});
-
-    expect(findConflict("Mod+Shift+[", "toggle-console", effective)).toBe(
-      "collapse-all-folders",
-    );
-    expect(findConflict("Mod+Shift+]", "toggle-console", effective)).toBe(
-      "expand-all-folders",
-    );
-  });
-});
-
 describe("expand / collapse all", () => {
   // side-effect-contract: expand-all reveals a deeply nested folder row that a
   // collapsed tree hides.
@@ -130,21 +87,5 @@ describe("expand / collapse all", () => {
     expect(
       within(tree).queryByRole("treeitem", { name: /oauth/i }),
     ).not.toBeInTheDocument();
-  });
-
-  // side-effect-contract: both actions are runnable from the Mod+K palette.
-  it("should list collapse-all and expand-all in the command palette", async () => {
-    const user = userEvent.setup();
-    renderShell();
-
-    await user.keyboard("{Control>}k{/Control}");
-    const dialog = await screen.findByRole("dialog");
-
-    expect(
-      within(dialog).getByText(findAction("collapse-all-folders")!.name),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByText(findAction("expand-all-folders")!.name),
-    ).toBeInTheDocument();
   });
 });

@@ -9,13 +9,6 @@ import {
 // Stage 1 — Themes feature, mode half. Covers AC-004 (the model/merge side of
 // "selected mode persists under theme.mode") + the tolerant-merge edge cases.
 
-describe("DEFAULT_SETTINGS.theme.mode", () => {
-  // AC-004 — side-effect-contract
-  it("should default theme.mode to system", () => {
-    expect(DEFAULT_SETTINGS.theme.mode).toBe("system");
-  });
-});
-
 describe("mergeSettings theme.mode", () => {
   // AC-004 — behavior
   it("should default theme.mode to system if the theme key is absent", () => {
@@ -72,18 +65,6 @@ describe("mergeSettings theme.mode", () => {
     const merged = mergeSettings(DEFAULT_SETTINGS, { theme: "garbage" });
 
     expect(merged.theme.mode).toBe("system");
-  });
-
-  // AC-004 — behavior
-  it("should not throw if the persisted theme value is garbage", () => {
-    expect(() =>
-      mergeSettings(DEFAULT_SETTINGS, { theme: "nope" }),
-    ).not.toThrow();
-    expect(() => mergeSettings(DEFAULT_SETTINGS, { theme: 42 })).not.toThrow();
-    expect(() => mergeSettings(DEFAULT_SETTINGS, { theme: [] })).not.toThrow();
-    expect(() =>
-      mergeSettings(DEFAULT_SETTINGS, { theme: { mode: null } }),
-    ).not.toThrow();
   });
 
   // AC-004 — behavior

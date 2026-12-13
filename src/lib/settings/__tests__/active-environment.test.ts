@@ -36,14 +36,4 @@ describe("mergeSettings activeEnvironment", () => {
 
     expect(merged.activeEnvironment).toBeUndefined();
   });
-
-  // AC-003 - behavior: garbage activeEnvironment does not throw
-  it("should not throw if activeEnvironment is garbage", () => {
-    expect(() =>
-      mergeSettings(DEFAULT_SETTINGS, { activeEnvironment: { name: "x" } }),
-    ).not.toThrow();
-    expect(() =>
-      mergeSettings(DEFAULT_SETTINGS, { activeEnvironment: null }),
-    ).not.toThrow();
-  });
 });

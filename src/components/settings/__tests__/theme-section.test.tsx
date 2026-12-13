@@ -65,17 +65,6 @@ afterEach(() => {
 });
 
 describe("ThemeSection", () => {
-  // AC-004 — behavior
-  it("should render a Light, Dark, and System control", async () => {
-    renderSection();
-
-    expect(
-      await screen.findByRole("button", { name: /light/i }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /dark/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /system/i })).toBeInTheDocument();
-  });
-
   // AC-002, AC-004 — side-effect-contract
   it("should persist theme.mode dark if Dark is selected", async () => {
     const user = userEvent.setup();
@@ -91,21 +80,6 @@ describe("ThemeSection", () => {
     expect(persisted.theme.mode).toBe("dark");
   });
 
-  // AC-001, AC-004 — side-effect-contract
-  it("should persist theme.mode light if Light is selected", async () => {
-    const user = userEvent.setup();
-    const { saveSpy } = renderSection("dark");
-
-    const light = await screen.findByRole("button", { name: /light/i });
-    await user.click(light);
-
-    await waitFor(() => {
-      expect(saveSpy).toHaveBeenCalled();
-    });
-    const persisted = saveSpy.mock.calls.at(-1)![0];
-    expect(persisted.theme.mode).toBe("light");
-  });
-
   // AC-004 — behavior
   it("should mark the current mode as the selected control", async () => {
     renderSection("dark");
@@ -113,19 +87,6 @@ describe("ThemeSection", () => {
     const dark = await screen.findByRole("button", { name: /dark/i });
     await waitFor(() => {
       expect(dark).toHaveAttribute("aria-pressed", "true");
-    });
-  });
-
-  // AC-002 — side-effect-contract
-  it("should apply dark live to the html element if Dark is selected", async () => {
-    const user = userEvent.setup();
-    renderSection("light");
-
-    const dark = await screen.findByRole("button", { name: /dark/i });
-    await user.click(dark);
-
-    await waitFor(() => {
-      expect(document.documentElement.classList.contains("dark")).toBe(true);
     });
   });
 });

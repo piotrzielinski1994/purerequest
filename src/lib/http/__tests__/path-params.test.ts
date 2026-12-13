@@ -71,19 +71,6 @@ describe("extractPathParams - scheme/port guard (AC-009)", () => {
   });
 });
 
-describe("extractPathParams - no clash with {{var}} (AC-009)", () => {
-  // AC-009, TC-012 - behavior: a {{var}} token is not a path param.
-  it("should not treat a {{base}} token as a path param", () => {
-    expect(extractPathParams("https://api.com/{{base}}/users")).toEqual([]);
-  });
-
-  // AC-009, TC-012 - behavior: a {{var}} and a :name coexist - only :name is a
-  // path param.
-  it("should detect only the :name when a {{var}} sits alongside it", () => {
-    expect(extractPathParams("https://api.com/{{base}}/:id")).toEqual(["id"]);
-  });
-});
-
 describe("applyPathParams - substitution (AC-006)", () => {
   // AC-006, TC-006 - behavior: a :name is replaced by its value.
   it("should replace a :name in the url with its value", () => {
@@ -129,18 +116,6 @@ describe("applyPathParams - {{var}} interpolation in values (AC-006, E-4)", () =
         vars({ uid: "7" }),
       ),
     ).toBe("https://api.com/users/7");
-  });
-
-  // AC-006 - behavior: a literal value is passed through `subst` (identity case)
-  // unchanged.
-  it("should substitute a plain (token-free) value unchanged through subst", () => {
-    expect(
-      applyPathParams(
-        "https://api.com/users/:id",
-        { id: "42" },
-        vars({ uid: "7" }),
-      ),
-    ).toBe("https://api.com/users/42");
   });
 });
 

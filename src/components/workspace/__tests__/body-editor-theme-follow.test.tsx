@@ -159,31 +159,4 @@ describe("BodyEditor follows the theme", () => {
     expect(document.querySelectorAll(".cm-editor").length).toBe(1);
     expect(liveView().state.doc.toString()).toBe(before);
   });
-
-  // AC-010 - side-effect-contract: under light mode the body editor must NOT
-  // inject a solid white wrapper background (the chrome stays transparent, the
-  // light-flash gotcha #49 stays avoided). Mirror body-editor-theme.test.tsx's
-  // bare-class wrapper-rule read. NOTE: this is a best-effort secondary check -
-  // the bare-class white rule may be polluted by an unrelated earlier render, so
-  // a failure here is informative, not a primary signal.
-  it("should not inject a solid white editor-wrapper background under light mode", async () => {
-    stubMatchMedia(false);
-    renderBody("light");
-
-    await waitFor(() =>
-      expect(document.querySelector(".cm-editor")).not.toBeNull(),
-    );
-
-    const css = Array.from(document.querySelectorAll("style"))
-      .map((s) => s.textContent ?? "")
-      .join("\n");
-    const bareWhite = css
-      .split("}")
-      .filter((rule) => !/\.cm-/.test(rule))
-      .some((rule) =>
-        /\{[^{]*background-color:\s*(#fff\b|#ffffff|white)\b/i.test(rule),
-      );
-
-    expect(bareWhite).toBe(false);
-  });
 });

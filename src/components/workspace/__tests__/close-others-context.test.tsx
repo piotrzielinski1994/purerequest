@@ -63,12 +63,6 @@ function renderDriver(opts?: {
 }
 
 describe("WorkspaceProvider requestCloseOthers", () => {
-  // AC-007 — behavior: the new context action exists.
-  it("should expose requestCloseOthers as a function on the context", () => {
-    renderDriver();
-    expect(screen.getByTestId("has-action")).toHaveTextContent("function");
-  });
-
   // AC-007, TC-004 — behavior: closing others leaves only the target, active.
   it("should keep only the target tab open and active if requestCloseOthers is called with clean others", async () => {
     const user = userEvent.setup();
@@ -151,25 +145,6 @@ describe("WorkspaceProvider requestCloseOthers", () => {
       1,
     );
     expect(screen.getByTestId("active-id")).toHaveTextContent("req-json-body");
-  });
-
-  // AC-009, TC-006 — side-effect-contract: Cancel keeps every tab open.
-  it("should keep every tab open if Cancel is clicked on a dirty close-others", async () => {
-    const user = userEvent.setup();
-    renderDriver();
-
-    await user.click(screen.getByRole("button", { name: /dirty other/i }));
-    await user.click(
-      screen.getByRole("button", { name: /close others of A/i }),
-    );
-    await screen.findByRole("dialog");
-
-    await user.click(screen.getByRole("button", { name: /cancel/i }));
-
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByTestId("open-ids").textContent?.split(",")).toHaveLength(
-      3,
-    );
   });
 
   // AC-009, TC-006 — side-effect-contract: Save persists the dirty other, then

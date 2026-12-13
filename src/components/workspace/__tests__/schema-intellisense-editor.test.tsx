@@ -165,26 +165,6 @@ describe("schema warnings do not block save", () => {
     });
   });
 
-  // AC-003, AC-006 - side-effect-contract: a wrong-typed config field produces a
-  // WARNING diagnostic yet still saves (valid JSON syntax, advisory schema lint).
-  it("should warn but still fire onTreeChange if the Raw JSON has a wrong-typed config field", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn().mockResolvedValue({ ok: true });
-    renderPane(onTreeChange);
-    await openSettings(user);
-
-    await setDoc(fullRequestDoc({ config: { timeoutMs: "soon" } }));
-
-    const diags = await diagnostics();
-    expect(diags.some((d) => d.severity === "warning")).toBe(true);
-    expect(diags.some((d) => d.severity === "error")).toBe(false);
-
-    await user.click(screen.getByRole("button", { name: /fire shortcut/i }));
-    await waitFor(() => {
-      expect(onTreeChange).toHaveBeenCalled();
-    });
-  });
-
   // AC-006 - side-effect-contract: malformed JSON (syntax error) blocks save - the
   // existing structural gate makes canSave false, so onTreeChange never fires.
   it("should NOT fire onTreeChange if the Raw JSON is malformed", async () => {

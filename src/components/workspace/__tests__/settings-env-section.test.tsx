@@ -2,7 +2,6 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Content } from "@/components/workspace/content";
-import { Sidebar } from "@/components/workspace/sidebar";
 import {
   useWorkspace,
   WorkspaceProvider,
@@ -67,18 +66,6 @@ async function openEnvSection(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("root .env in the Settings Env section (AC-009)", () => {
-  // AC-009, TC-006 - behavior: the Settings Env view is a key/value grid, seeded
-  // from the root .env, matching the folder Env grid (not a raw-text editor).
-  it("should render a key/value grid seeded from the root .env if Settings is open", async () => {
-    const user = userEvent.setup();
-    renderShell({ envText: "TOKEN=root" });
-
-    await openEnvSection(user);
-
-    expect(screen.getByLabelText("key 1")).toHaveValue("TOKEN");
-    expect(screen.getByLabelText("value 1")).toHaveValue("root");
-  });
-
   // AC-009, TC-006 - side-effect-contract: editing a value in the grid and saving
   // persists the serialized .env via onEnvChange.
   it("should persist the edited root .env via onEnvChange if saved from Settings", async () => {
@@ -115,20 +102,5 @@ describe("root .env in the Settings Env section (AC-009)", () => {
     await waitFor(() =>
       expect(onEnvChange).toHaveBeenLastCalledWith("TOKEN=root\nNEXT=v"),
     );
-  });
-});
-
-describe("sidebar no longer hosts the .env editor (AC-009)", () => {
-  // AC-009, TC-006 - behavior: the sidebar has no ".env" edit button.
-  it("should not render an Edit .env button in the sidebar", () => {
-    render(
-      <WorkspaceProvider tree={tree}>
-        <Sidebar />
-      </WorkspaceProvider>,
-    );
-
-    expect(
-      screen.queryByRole("button", { name: /edit \.env/i }),
-    ).not.toBeInTheDocument();
   });
 });

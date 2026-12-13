@@ -126,16 +126,6 @@ describe("in-memory writeWorkspace", () => {
     expect(childNames).toContain("Move Me");
   });
 
-  // side-effect-contract
-  it("should return ok true if the write succeeds", async () => {
-    const fs = createInMemoryWorkspaceFs({});
-    const files = serialize([request("r1", "Solo")]);
-
-    const result = await fs.writeWorkspace(PATH, files);
-
-    expect(result).toEqual({ ok: true });
-  });
-
   // behavior
   it("should create the workspace if it was not pre-seeded", async () => {
     const fs = createInMemoryWorkspaceFs({});

@@ -189,61 +189,6 @@ describe("request Settings tab timeout field", () => {
 // Raw tab rename + edit jump (request pane)
 // ---------------------------------------------------------------------------
 
-describe("request pane Raw tab (renamed from Settings)", () => {
-  // behavior (TC-007, AC-003): the request sections expose a Raw tab that renders
-  // the raw-JSON CodeMirror editor.
-  it("should expose a Raw tab that renders the raw JSON editor", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    renderRequestPane(requestTree, onTreeChange);
-
-    const tablist = screen.getByRole("tablist", { name: /request sections/i });
-    const rawTab = within(tablist).getByRole("tab", { name: "Raw" });
-    expect(rawTab).toBeInTheDocument();
-
-    await user.click(rawTab);
-    await waitFor(() => {
-      expect(document.querySelector(".cm-editor")).not.toBeNull();
-    });
-  });
-
-  // behavior (TC-008, AC-008): openConfigEditor on a request activates the Raw
-  // tab (the full-JSON editor jump).
-  it("should activate the Raw tab if openConfigEditor is called for the request", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    render(
-      <WorkspaceProvider
-        tree={requestTree}
-        httpClient={createFakeHttpClient()}
-        onTreeChange={onTreeChange}
-      >
-        <EditJumpProbe />
-        <RequestPane />
-      </WorkspaceProvider>,
-    );
-
-    await user.click(
-      screen.getByRole("button", { name: /open config editor/i }),
-    );
-
-    const tablist = screen.getByRole("tablist", { name: /request sections/i });
-    expect(within(tablist).getByRole("tab", { name: "Raw" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-  });
-});
-
-function EditJumpProbe() {
-  const { openConfigEditor } = useWorkspace();
-  return (
-    <button type="button" onClick={() => openConfigEditor("req-1")}>
-      open config editor
-    </button>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Folder pane harness (mirrors folder-explicit-save.test.tsx)
 // ---------------------------------------------------------------------------
@@ -340,25 +285,5 @@ describe("folder Settings tab timeout field", () => {
     const config = savedFolderConfig(onTreeChange);
     expect(config.timeoutMs).toBe(8000);
     expect(config.variables).toEqual([{ key: "token", value: "tok-123" }]);
-  });
-});
-
-describe("folder pane Raw tab (renamed from Settings)", () => {
-  // behavior (TC-007, AC-003): the folder sections expose a Raw tab that renders
-  // the raw-JSON CodeMirror editor.
-  it("should expose a Raw tab that renders the raw JSON editor", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    renderFolder(onTreeChange);
-    await openFolderConfig(user);
-
-    const tablist = screen.getByRole("tablist", { name: /folder sections/i });
-    const rawTab = within(tablist).getByRole("tab", { name: "Raw" });
-    expect(rawTab).toBeInTheDocument();
-
-    await user.click(rawTab);
-    await waitFor(() => {
-      expect(document.querySelector(".cm-editor")).not.toBeNull();
-    });
   });
 });

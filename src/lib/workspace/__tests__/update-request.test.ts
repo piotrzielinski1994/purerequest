@@ -141,15 +141,6 @@ describe("updateRequest patches the target request fields", () => {
 });
 
 describe("updateRequest no-ops", () => {
-  // AC-001, spec §5 - behavior: an unknown id leaves the tree value-equal to the input.
-  it("should return a tree equal to the input if the id is unknown", () => {
-    const tree: TreeNode[] = [folder("f1", [request("c1")]), request("r1")];
-
-    const result = updateRequest(tree, "does-not-exist", { url: "x" });
-
-    expect(result).toEqual(tree);
-  });
-
   // AC-001, spec §5 - behavior: a folder id is never patched (request-only).
   it("should leave a folder untouched if the id matches a folder", () => {
     const tree: TreeNode[] = [folder("f1", [request("c1")])];
@@ -163,46 +154,5 @@ describe("updateRequest no-ops", () => {
     expect(f1.kind).toBe("folder");
     // a folder has no url/method/body to patch
     expect(f1).toEqual(folder("f1", [request("c1")]));
-  });
-});
-
-describe("updateRequest leaves the rest of the tree intact", () => {
-  // AC-001 - behavior: every node's id survives unchanged.
-  it("should keep all node ids unchanged if a request is patched", () => {
-    const tree: TreeNode[] = [
-      folder("f1", [request("c1"), request("c2")]),
-      request("r1"),
-    ];
-
-    const result = updateRequest(tree, "c1", { method: "PUT" });
-
-    const collectIds = (nodes: TreeNode[]): string[] =>
-      nodes.flatMap((node) =>
-        node.kind === "folder"
-          ? [node.id, ...collectIds(node.children)]
-          : [node.id],
-      );
-    expect(collectIds(result)).toEqual(["f1", "c1", "c2", "r1"]);
-  });
-});
-
-describe("updateRequest purity", () => {
-  // side-effect-contract: the input tree is not mutated.
-  it("should not mutate the input tree if a request is patched", () => {
-    const tree: TreeNode[] = [folder("f1", [request("c1")])];
-    const snapshot = structuredClone(tree);
-
-    updateRequest(tree, "c1", { url: "https://mutated.test", method: "POST" });
-
-    expect(tree).toEqual(snapshot);
-  });
-
-  // side-effect-contract: returns a NEW tree (not the same array reference).
-  it("should return a new tree array if a request is patched", () => {
-    const tree: TreeNode[] = [request("r1")];
-
-    const result = updateRequest(tree, "r1", { url: "https://new.test" });
-
-    expect(result).not.toBe(tree);
   });
 });

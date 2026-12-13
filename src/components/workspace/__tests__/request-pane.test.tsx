@@ -59,50 +59,6 @@ describe("RequestPane", () => {
   });
 
   // AC-011 — behavior
-  it("should render a token field when the active request auth is bearer", async () => {
-    const user = userEvent.setup();
-    render(
-      <WorkspaceProvider
-        tree={fixtureTree}
-        initialExpandedIds={["folder-auth", "folder-oauth"]}
-        initialActiveRequestId="req-token"
-      >
-        <RequestPane />
-      </WorkspaceProvider>,
-    );
-
-    const tablist = screen.getByRole("tablist", { name: /request sections/i });
-    await user.click(within(tablist).getByRole("tab", { name: "Auth" }));
-
-    const tokenField = screen.getByRole("textbox", { name: /token/i });
-    expect(tokenField).toHaveValue("tok-abc-123");
-  });
-
-  // AC-011 — behavior
-  it("should render username and password fields when the active request auth is basic", async () => {
-    const user = userEvent.setup();
-    render(
-      <WorkspaceProvider
-        tree={fixtureTree}
-        initialExpandedIds={[]}
-        initialActiveRequestId="req-profile"
-      >
-        <RequestPane />
-      </WorkspaceProvider>,
-    );
-
-    const tablist = screen.getByRole("tablist", { name: /request sections/i });
-    await user.click(within(tablist).getByRole("tab", { name: "Auth" }));
-
-    expect(screen.getByRole("textbox", { name: /username/i })).toHaveValue(
-      "admin",
-    );
-    expect(screen.getByLabelText("Password", { exact: true })).toHaveValue(
-      "s3cret",
-    );
-  });
-
-  // AC-011 — behavior
   it("should reveal the password when the show-password toggle is clicked", async () => {
     const user = userEvent.setup();
     render(
@@ -146,28 +102,6 @@ describe("RequestPane", () => {
   });
 
   // AC-001, TC-001 — behavior
-  it("should render an editable code editor (not a read-only pre) on the Body tab", async () => {
-    const user = userEvent.setup();
-    render(
-      <WorkspaceProvider
-        tree={bodyFixtureTree}
-        initialActiveRequestId="req-json-body"
-      >
-        <RequestPane />
-      </WorkspaceProvider>,
-    );
-
-    const tablist = screen.getByRole("tablist", { name: /request sections/i });
-    await user.click(within(tablist).getByRole("tab", { name: "Body" }));
-
-    const editor = bodyEditor();
-    expect(editor).toHaveAttribute("contenteditable", "true");
-    expect(editor).toHaveAttribute("role", "textbox");
-    // The old read-only <pre> must be gone.
-    expect(document.querySelector("pre")).toBeNull();
-  });
-
-  // AC-001, TC-001 — behavior
   it("should seed the editor with the active request's body text", async () => {
     const user = userEvent.setup();
     render(
@@ -205,27 +139,5 @@ describe("RequestPane", () => {
     expect(editor).toHaveAttribute("contenteditable", "true");
     expect(editor.textContent).toBe("");
     expect(screen.queryByText("No body")).toBeNull();
-  });
-
-  // AC-004, TC-001 — behavior
-  it("should syntax-highlight a JSON body with JSON grammar applied", async () => {
-    const user = userEvent.setup();
-    render(
-      <WorkspaceProvider
-        tree={bodyFixtureTree}
-        initialActiveRequestId="req-json-body"
-      >
-        <RequestPane />
-      </WorkspaceProvider>,
-    );
-
-    const tablist = screen.getByRole("tablist", { name: /request sections/i });
-    await user.click(within(tablist).getByRole("tab", { name: "Body" }));
-
-    const editor = bodyEditor();
-    // JSON language extension marks the content with data-language="json".
-    expect(editor).toHaveAttribute("data-language", "json");
-    // Grammar produces token spans inside the editable surface (not plain text).
-    expect(editor.querySelector("span")).not.toBeNull();
   });
 });

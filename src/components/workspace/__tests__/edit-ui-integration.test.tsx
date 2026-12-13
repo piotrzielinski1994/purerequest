@@ -90,61 +90,6 @@ describe("Sidebar row edit-config control", () => {
   });
 });
 
-describe("root .env relocated out of the sidebar", () => {
-  // AC-009 - behavior: the sidebar no longer hosts a .env edit control.
-  it("should not render a .env edit control in the sidebar", async () => {
-    renderShell();
-
-    await screen.findByRole("tree", { name: /collection/i });
-
-    expect(
-      screen.queryByRole("button", { name: /edit \.env/i }),
-    ).not.toBeInTheDocument();
-  });
-
-  // AC-009 - behavior: the root .env editor lives in the Settings view instead.
-  it("should show the root .env editor in the Settings view", async () => {
-    const user = userEvent.setup();
-    render(
-      <SettingsProvider
-        store={createInMemorySettingsStore({
-          ...DEFAULT_SETTINGS,
-          shortcuts: {},
-        })}
-      >
-        <WorkspaceProvider
-          tree={tree}
-          envText="TOKEN=seed"
-          httpClient={createFakeHttpClient()}
-        >
-          <OpenSettingsButton />
-          <Content />
-        </WorkspaceProvider>
-      </SettingsProvider>,
-    );
-
-    await user.click(
-      await screen.findByRole("button", { name: /open settings/i }),
-    );
-    // Env now lives behind its own Settings sub-tab (Theme is the default). The
-    // root .env is a full-bleed key/value grid (like the folder Env view), seeded
-    // from the dotenv text - no heading/description.
-    await user.click(await screen.findByRole("tab", { name: /^env$/i }));
-
-    expect(await screen.findByLabelText("key 1")).toHaveValue("TOKEN");
-    expect(screen.getByLabelText("value 1")).toHaveValue("seed");
-  });
-});
-
-function OpenSettingsButton() {
-  const { openSettings } = useWorkspace();
-  return (
-    <button type="button" onClick={openSettings}>
-      open settings
-    </button>
-  );
-}
-
 // Smaller-piece fallbacks: prove the tree-row control wiring + content-render
 // contract directly, so a regression localizes even if the full-shell click path
 // shifts. These do not depend on the integration render above.

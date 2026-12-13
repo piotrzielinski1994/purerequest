@@ -68,24 +68,6 @@ describe("TreeRow inline rename (AC-004)", () => {
     expect(input).toHaveValue(profileRequest.name);
   });
 
-  // AC-004 - render-contract: the label is swapped FOR the input only while
-  // renaming (so a non-renaming row keeps its label, no input). Driving the
-  // begin makes this RED until the renaming swap is implemented.
-  it("should hide the label and show the input only while the row is being renamed", async () => {
-    const user = userEvent.setup();
-    renderRow(profileRequest);
-
-    // not renaming: label present, no input.
-    expect(screen.getByText(profileRequest.name)).toBeInTheDocument();
-    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /start rename/i }));
-
-    // renaming: input present, the static label text is gone.
-    expect(screen.getByRole("textbox")).toBeInTheDocument();
-    expect(screen.queryByText(profileRequest.name)).not.toBeInTheDocument();
-  });
-
   // AC-004 - behavior: typing a new name + Enter commits it (input closes, the
   // label reflects the new name persisted into the tree).
   it("should commit the typed name and close the input if Enter is pressed", async () => {

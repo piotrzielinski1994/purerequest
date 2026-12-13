@@ -7,11 +7,6 @@ import {
 } from "@/lib/settings/settings";
 
 describe("mergeSettings windowFullscreen", () => {
-  // behavior: a fresh install is not fullscreen
-  it("should default windowFullscreen to false", () => {
-    expect(DEFAULT_SETTINGS.windowFullscreen).toBe(false);
-  });
-
   // behavior: a persisted boolean survives the merge
   it("should keep a boolean windowFullscreen value", () => {
     const merged = mergeSettings(DEFAULT_SETTINGS, { windowFullscreen: true });

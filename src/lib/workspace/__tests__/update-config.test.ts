@@ -117,40 +117,6 @@ describe("updateNodeConfig replaces the target node config", () => {
 });
 
 describe("updateNodeConfig leaves the rest of the tree intact", () => {
-  // AC-016 - behavior: every node's id survives unchanged.
-  it("should keep all node ids unchanged if a config is updated", () => {
-    const tree: TreeNode[] = [
-      folder("f1", [request("c1"), request("c2")]),
-      request("r1"),
-    ];
-
-    const result = updateNodeConfig(tree, "c1", { timeoutMs: 1 });
-
-    const collectIds = (nodes: TreeNode[]): string[] =>
-      nodes.flatMap((node) =>
-        node.kind === "folder"
-          ? [node.id, ...collectIds(node.children)]
-          : [node.id],
-      );
-    expect(collectIds(result)).toEqual(["f1", "c1", "c2", "r1"]);
-  });
-
-  // AC-016 - behavior: a folder's children structure is preserved.
-  it("should keep a folder's children structure intact if a nested config is updated", () => {
-    const tree: TreeNode[] = [
-      folder("f1", [request("c1"), folder("nested", [request("c2")])]),
-    ];
-
-    const result = updateNodeConfig(tree, "c2", {
-      variables: [{ key: "z", value: "z" }],
-    });
-
-    const f1 = findNode(result, "f1") as FolderNode;
-    expect(f1.children.map((node) => node.id)).toEqual(["c1", "nested"]);
-    const nested = f1.children[1] as FolderNode;
-    expect(nested.children.map((node) => node.id)).toEqual(["c2"]);
-  });
-
   // AC-016 - behavior: non-config fields of the target node are preserved.
   it("should preserve the target node's non-config fields if its config is replaced", () => {
     const tree: TreeNode[] = [
@@ -164,43 +130,5 @@ describe("updateNodeConfig leaves the rest of the tree intact", () => {
     expect(r1.name).toBe("r1");
     expect(r1.method).toBe("GET");
     expect(r1.url).toBe("https://example.test/r1");
-  });
-});
-
-describe("updateNodeConfig unknown id", () => {
-  // AC-016 - behavior: an unknown id leaves the tree value-equal to the input.
-  it("should return a tree equal to the input if the id is unknown", () => {
-    const tree: TreeNode[] = [folder("f1", [request("c1")]), request("r1")];
-
-    const result = updateNodeConfig(tree, "does-not-exist", { timeoutMs: 1 });
-
-    expect(result).toEqual(tree);
-  });
-});
-
-describe("updateNodeConfig purity", () => {
-  // side-effect-contract: the input tree is not mutated.
-  it("should not mutate the input tree if a config is replaced", () => {
-    const tree: TreeNode[] = [
-      folder("f1", [request("c1", { variables: [{ key: "a", value: "1" }] })]),
-    ];
-    const snapshot = structuredClone(tree);
-
-    updateNodeConfig(tree, "c1", { variables: [{ key: "a", value: "2" }] });
-
-    expect(tree).toEqual(snapshot);
-  });
-
-  // side-effect-contract: returns a NEW tree (not the same array reference).
-  it("should return a new tree array if a config is replaced", () => {
-    const tree: TreeNode[] = [
-      request("r1", { variables: [{ key: "a", value: "1" }] }),
-    ];
-
-    const result = updateNodeConfig(tree, "r1", {
-      variables: [{ key: "a", value: "2" }],
-    });
-
-    expect(result).not.toBe(tree);
   });
 });

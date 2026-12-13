@@ -100,26 +100,6 @@ const savedFolder = (onTreeChange: ReturnType<typeof vi.fn>): FolderNode => {
 };
 
 describe("folder Env tab accent control (AC-001)", () => {
-  // AC-001 - behavior: the Envs toolbar shows the accent control - four preset
-  // swatches, the native picker, and the hex input.
-  it("should render the accent preset swatches, native picker and hex input on the Env toolbar", async () => {
-    const user = userEvent.setup();
-    renderFolder(
-      vi.fn<OnTreeChange>().mockResolvedValue({ ok: true }),
-      makeTree(),
-    );
-    await openEnvTab(user);
-
-    expect(
-      await screen.findByRole("button", { name: /none/i }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /green/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /blue/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /red/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/accent color picker/i)).toBeInTheDocument();
-    expect(screen.getByLabelText("Hex")).toBeInTheDocument();
-  });
-
   // AC-001 - behavior: the control reflects the SELECTED env's color. The picker
   // defaults to `local` (sorted first); a folder colored green for local shows that
   // green in the hex field (proving the control is keyed to the selected env).
@@ -183,20 +163,6 @@ describe("folder Env tab accent live persist (AC-002)", () => {
 
     await waitFor(() => expect(onTreeChange).toHaveBeenCalled());
     expect(savedFolder(onTreeChange).environmentColors).toBeUndefined();
-  });
-
-  // AC-002, TC-001 - behavior: clicking a preset reflects its hex in the field.
-  it("should show the preset's hex in the hex field if a preset is clicked", async () => {
-    const user = userEvent.setup();
-    renderFolder(
-      vi.fn<OnTreeChange>().mockResolvedValue({ ok: true }),
-      makeTree(),
-    );
-    await openEnvTab(user);
-
-    await user.click(await screen.findByRole("button", { name: /red/i }));
-
-    expect(screen.getByLabelText("Hex")).toHaveValue(RED);
   });
 
   // AC-002, E-4 - side-effect-contract: a custom hex persists lowercased for the

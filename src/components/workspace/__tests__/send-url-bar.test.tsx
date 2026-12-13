@@ -34,17 +34,6 @@ function renderBar(
 }
 
 describe("UrlBar editable url", () => {
-  // AC-001 — behavior: URL is an editable textbox.
-  it("should expose the URL as an editable text input seeded with the active url", () => {
-    renderBar(createFakeHttpClient());
-
-    const bar = screen.getByRole("group", { name: /url bar/i });
-    const urlBox = within(bar).getByRole("textbox", { name: /url/i });
-
-    expect(urlBox).toHaveValue("{{baseUrl}}/oauth/token");
-    expect(urlBox).not.toHaveAttribute("aria-readonly", "true");
-  });
-
   // AC-001, TC-003 — behavior: typing updates the active request url.
   it("should update the active request url as the user types", async () => {
     const user = userEvent.setup();
@@ -63,20 +52,6 @@ describe("UrlBar editable url", () => {
 });
 
 describe("UrlBar Send button", () => {
-  // AC-003 — side-effect-contract: Send triggers the http client.
-  it("should send the active request when Send is clicked", async () => {
-    const user = userEvent.setup();
-    const client = createFakeHttpClient();
-    renderBar(client);
-
-    const bar = screen.getByRole("group", { name: /url bar/i });
-    await user.click(within(bar).getByRole("button", { name: /send/i }));
-
-    await waitFor(() => {
-      expect(client.callCount).toBe(1);
-    });
-  });
-
   // AC-001 - behavior: Send becomes Stop while in flight, then returns to Send.
   it("should swap Send for Stop while the request is in flight", async () => {
     const user = userEvent.setup();

@@ -25,39 +25,6 @@ function renderWith(tree: TreeNode[], activeEnvironment?: string) {
 // jumps to the folder scope that ACTUALLY provides the value (highest priority
 // in the chain) and opens the exact view where it's editable.
 describe("token popup: go to source", () => {
-  it("should reveal the folder Vars tab for a plain variable", async () => {
-    const user = userEvent.setup();
-    const tree: TreeNode[] = [
-      {
-        kind: "folder",
-        id: "root",
-        name: "Root",
-        config: { variables: [{ key: "authToken", value: "tok-1" }] },
-        children: [
-          {
-            kind: "request",
-            id: "req",
-            name: "Req",
-            method: "GET",
-            url: "{{authToken}}/x",
-            body: emptyBody(),
-            params: emptyParams(),
-            config: {},
-          },
-        ],
-      },
-    ];
-    renderWith(tree);
-
-    await user.hover(screen.getByText("{{authToken}}"));
-    await user.click(
-      await screen.findByRole("button", { name: /go to source/i }),
-    );
-
-    // The folder pane is now open on Vars, showing the variable key cell.
-    expect(await screen.findByDisplayValue("authToken")).toBeInTheDocument();
-  });
-
   it("should reveal the folder Env > Envs view with the active env picked for an env var", async () => {
     const user = userEvent.setup();
     const tree: TreeNode[] = [

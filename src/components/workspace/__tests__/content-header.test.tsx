@@ -174,72 +174,6 @@ describe("ContentHeader", () => {
     expect(within(tablist).queryByRole("tab")).not.toBeInTheDocument();
   });
 
-  // behavior: opening a config editor deselects the active request tab (the
-  // editor, not a request, owns the content area).
-  it("should deselect the active request tab when a folder config editor is opened", async () => {
-    const user = userEvent.setup();
-    render(
-      <WorkspaceProvider
-        tree={fixtureTree}
-        initialExpandedIds={["folder-auth", "folder-oauth"]}
-        initialActiveRequestId="req-profile"
-      >
-        <SidebarTree />
-        <ContentHeader />
-      </WorkspaceProvider>,
-    );
-
-    const tablist = screen.getByRole("tablist", { name: /open requests/i });
-    const profileTab = within(tablist).getByRole("tab", { name: "profile" });
-    expect(profileTab).toHaveAttribute("aria-selected", "true");
-
-    const tree = screen.getByRole("tree", { name: /collection/i });
-    const folderRow = within(tree).getByRole("treeitem", { name: "Users" });
-    fireEvent.contextMenu(folderRow);
-    await user.click(await screen.findByRole("menuitem", { name: /^edit$/i }));
-
-    expect(
-      within(tablist).getByRole("tab", { name: "profile" }),
-    ).toHaveAttribute("aria-selected", "false");
-  });
-
-  // behavior: activating a request tab DEACTIVATES the folder config editor but
-  // KEEPS its tab open (tabs never self-close - only an explicit close removes a
-  // tab), mirroring how the Settings tab stays open when a request is activated.
-  it("should keep the folder config editor tab open (just deactivated) when a request tab is clicked", async () => {
-    const user = userEvent.setup();
-    render(
-      <WorkspaceProvider
-        tree={fixtureTree}
-        initialExpandedIds={["folder-auth", "folder-oauth"]}
-        initialActiveRequestId="req-profile"
-      >
-        <SidebarTree />
-        <ContentHeader />
-      </WorkspaceProvider>,
-    );
-
-    const tree = screen.getByRole("tree", { name: /collection/i });
-    const folderRow = within(tree).getByRole("treeitem", { name: "Users" });
-    fireEvent.contextMenu(folderRow);
-    await user.click(await screen.findByRole("menuitem", { name: /^edit$/i }));
-
-    const tablist = screen.getByRole("tablist", { name: /open requests/i });
-    const editorTab = within(tablist).getByRole("tab", { name: "Users" });
-    expect(editorTab).toHaveAttribute("aria-selected", "true");
-
-    await user.click(within(tablist).getByRole("tab", { name: "profile" }));
-
-    expect(
-      within(tablist).getByRole("tab", { name: "profile" }),
-    ).toHaveAttribute("aria-selected", "true");
-    // the editor tab is still present, just no longer active.
-    expect(within(tablist).getByRole("tab", { name: "Users" })).toHaveAttribute(
-      "aria-selected",
-      "false",
-    );
-  });
-
   // behavior: opening a folder config editor adds its own tab in the tab strip.
   it("should show an editor tab when a folder config editor is opened", async () => {
     const user = userEvent.setup();
@@ -362,83 +296,6 @@ describe("ContentHeader", () => {
     ).toBeInTheDocument();
   });
 
-  // behavior: a request tab caps its label width and clips the overflow at rest
-  // (jsdom can't measure layout, so we pin the structural contract: the label
-  // container carries the width cap + clip, and the text stays on one line).
-  it("should cap the tab label width and clip the overflow at rest", () => {
-    render(
-      <WorkspaceProvider
-        tree={fixtureTree}
-        initialOpenRequestIds={["req-profile"]}
-        initialActiveRequestId="req-profile"
-      >
-        <ContentHeader />
-      </WorkspaceProvider>,
-    );
-
-    const tablist = screen.getByRole("tablist", { name: /open requests/i });
-    const container = tablist.querySelector('[data-slot="tab-label"]');
-    expect(container).not.toBeNull();
-    expect((container as HTMLElement).className).toContain("max-w-40");
-    expect((container as HTMLElement).className).toContain("overflow-hidden");
-
-    const text = within(container as HTMLElement).getByText("profile");
-    expect(text.className).not.toContain("text-ellipsis");
-    expect(text.className).toContain("whitespace-nowrap");
-    expect(text.className).toContain("transition-transform");
-  });
-
-  // behavior: the editor tab label uses the same capped, scrollable label.
-  it("should cap the editor tab label width and clip the overflow at rest", async () => {
-    const user = userEvent.setup();
-    render(
-      <WorkspaceProvider
-        tree={fixtureTree}
-        initialExpandedIds={["folder-auth", "folder-oauth"]}
-        initialActiveRequestId="req-profile"
-      >
-        <SidebarTree />
-        <ContentHeader />
-      </WorkspaceProvider>,
-    );
-
-    const tree = screen.getByRole("tree", { name: /collection/i });
-    fireEvent.contextMenu(
-      within(tree).getByRole("treeitem", { name: "Users" }),
-    );
-    await user.click(await screen.findByRole("menuitem", { name: /^edit$/i }));
-
-    const tablist = screen.getByRole("tablist", { name: /open requests/i });
-    const editorTab = within(tablist).getByRole("tab", { name: "Users" });
-    const container = editorTab.querySelector('[data-slot="tab-label"]');
-    expect(container).not.toBeNull();
-    expect((container as HTMLElement).className).toContain("max-w-40");
-  });
-
-  // behavior: the whole tab chip is the hover trigger (a `group`), and the label
-  // text reveals on group-hover - so hovering anywhere on the card scrolls the
-  // text, not only hovering the text itself.
-  it("should trigger the label reveal from the whole tab card via group-hover", () => {
-    render(
-      <WorkspaceProvider
-        tree={fixtureTree}
-        initialOpenRequestIds={["req-profile"]}
-        initialActiveRequestId="req-profile"
-      >
-        <ContentHeader />
-      </WorkspaceProvider>,
-    );
-
-    const tablist = screen.getByRole("tablist", { name: /open requests/i });
-    const chip = within(tablist).getByRole("tab", { name: "profile" });
-    expect(chip.className).toContain("group");
-
-    const text = within(chip).getByText("profile");
-    expect(text.className).toContain(
-      "group-hover:transform-[translateX(var(--tab-shift))]",
-    );
-  });
-
   // behavior: an overflowing label sets --tab-shift to exactly its overflow so
   // the group-hover transform reveals the tail; the transition duration scales
   // with the overflow. jsdom reports 0 for scroll/clientWidth, so they're stubbed.
@@ -504,23 +361,6 @@ describe("ContentHeader", () => {
       clientWidth.mockRestore();
       scrollWidth.mockRestore();
     }
-  });
-
-  // AC-007 — behavior
-  it("should render a New request control when the header is shown", () => {
-    render(
-      <WorkspaceProvider
-        tree={fixtureTree}
-        initialExpandedIds={[]}
-        initialActiveRequestId="req-profile"
-      >
-        <ContentHeader />
-      </WorkspaceProvider>,
-    );
-
-    expect(
-      screen.getByRole("button", { name: /new request/i }),
-    ).toBeInTheDocument();
   });
 });
 

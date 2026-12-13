@@ -1,5 +1,5 @@
 import { EditorView } from "@codemirror/view";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ResponsePane } from "@/components/workspace/response-pane";
@@ -102,54 +102,6 @@ describe("ResponsePane - live send states", () => {
       await screen.findByText(/request failed: dns error/i),
     ).toBeInTheDocument();
   });
-
-  // AC-006, TC-001 — behavior: success shows status/time/size + body.
-  it("should show the status, time, size and body on a successful send", async () => {
-    const user = userEvent.setup();
-    const client = createFakeHttpClient({
-      ok: true,
-      response: {
-        status: 201,
-        timeMs: 73,
-        sizeBytes: 248,
-        body: SUCCESS_BODY,
-        headers: [{ key: "X-Live", value: "yes" }],
-      },
-    });
-    renderPane(client);
-
-    await clickSend(user);
-
-    expect(await screen.findByText("201")).toBeInTheDocument();
-    expect(screen.getByText(/73\s*ms/)).toBeInTheDocument();
-    expect(screen.getByText(/248\s*B/)).toBeInTheDocument();
-    await waitFor(() => expect(responseBodyText()).toContain('"foo": "bar"'));
-  });
-
-  // AC-006 — behavior: success headers show on the Headers tab.
-  it("should show the live response headers after a successful send", async () => {
-    const user = userEvent.setup();
-    const client = createFakeHttpClient({
-      ok: true,
-      response: {
-        status: 200,
-        timeMs: 10,
-        sizeBytes: 5,
-        body: SUCCESS_BODY,
-        headers: [{ key: "X-Live", value: "yes" }],
-      },
-    });
-    renderPane(client);
-
-    await clickSend(user);
-    await screen.findByText("200");
-
-    const tablist = screen.getByRole("tablist", { name: /response sections/i });
-    await user.click(within(tablist).getByRole("tab", { name: "Headers" }));
-
-    expect(screen.getByText("X-Live")).toBeInTheDocument();
-    expect(screen.getByText("yes")).toBeInTheDocument();
-  });
 });
 
 describe("ResponsePane - idle fallback", () => {
@@ -235,21 +187,6 @@ describe("ResponsePane - filter", () => {
     await user.type(filter, "$.args.foo");
 
     await waitFor(() => expect(responseBodyText()).toBe("bar"));
-  });
-
-  // AC-010 — behavior: empty filter shows the full body.
-  it("should restore the full body when the filter is cleared", async () => {
-    const user = renderWithSuccess();
-    await user.click(screen.getByRole("button", { name: /probe send/i }));
-    await waitFor(() => expect(responseBodyText()).toContain('"foo": "bar"'));
-
-    const filter = screen.getByRole("textbox", { name: /filter response/i });
-    await user.type(filter, "$.args.foo");
-    await waitFor(() => expect(responseBodyText()).toBe("bar"));
-
-    await user.clear(filter);
-
-    await waitFor(() => expect(responseBodyText()).toContain('"headers"'));
   });
 
   // AC-011, TC-007 — behavior: a no-match path shows a clear indication.

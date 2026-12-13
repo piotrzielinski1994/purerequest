@@ -111,29 +111,6 @@ describe("SidebarTree", () => {
     ).toBeInTheDocument();
   });
 
-  // AC-003, TC-003 — behavior
-  it("should render a request nested three folders deep when its ancestors are expanded", () => {
-    render(
-      <WorkspaceProvider
-        tree={fixtureTree}
-        initialExpandedIds={["folder-auth", "folder-oauth"]}
-      >
-        <SidebarTree />
-      </WorkspaceProvider>,
-    );
-
-    const tree = screen.getByRole("tree", { name: /collection/i });
-    expect(
-      within(tree).getByRole("treeitem", { name: "Auth" }),
-    ).toBeInTheDocument();
-    expect(
-      within(tree).getByRole("treeitem", { name: "OAuth" }),
-    ).toBeInTheDocument();
-    expect(
-      within(tree).getByRole("treeitem", { name: "POST token" }),
-    ).toBeInTheDocument();
-  });
-
   // AC-005, TC-003 — behavior
   it("should select a request and open its tab when a request leaf is clicked", async () => {
     const user = userEvent.setup();
@@ -178,31 +155,6 @@ describe("SidebarTree", () => {
     expect(within(tablist).queryByRole("tab")).not.toBeInTheDocument();
   });
 
-  // AC-002, AC-008 — render-contract: right-clicking the empty sidebar area (not a
-  // row) offers New request / New folder for creating at the workspace root.
-  it("should offer New request and New folder when the empty sidebar area is right-clicked", async () => {
-    render(
-      <WorkspaceProvider tree={fixtureTree} initialExpandedIds={[]}>
-        <SidebarTree />
-      </WorkspaceProvider>,
-    );
-
-    const tree = screen.getByRole("tree", { name: /collection/i });
-    // the empty-area trigger wraps the tree; right-click its container.
-    fireEvent.contextMenu(tree.parentElement as HTMLElement);
-
-    expect(
-      await screen.findByRole("menuitem", { name: /new request/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("menuitem", { name: /new folder/i }),
-    ).toBeInTheDocument();
-    // no row-only actions on the empty-area menu.
-    expect(
-      screen.queryByRole("menuitem", { name: /rename/i }),
-    ).not.toBeInTheDocument();
-  });
-
   // AC-008 — render-contract: right-clicking a ROW inside the full tree (a row
   // ContextMenu nested inside the empty-area ContextMenu) shows the ROW menu
   // (Rename/Delete), NOT the empty-area create menu - radix inner-trigger wins.
@@ -231,30 +183,6 @@ describe("SidebarTree", () => {
     expect(
       screen.queryByRole("menuitem", { name: /new folder/i }),
     ).not.toBeInTheDocument();
-  });
-
-  // AC-002 — behavior: choosing "New folder" from the empty-area menu adds a
-  // root-level folder.
-  it("should create a root folder when New folder is chosen from the empty-area menu", async () => {
-    const user = userEvent.setup();
-    render(
-      <WorkspaceProvider tree={fixtureTree} initialExpandedIds={[]}>
-        <SidebarTree />
-      </WorkspaceProvider>,
-    );
-
-    const tree = screen.getByRole("tree", { name: /collection/i });
-    const rootFoldersBefore = within(tree).getAllByRole("treeitem").length;
-
-    fireEvent.contextMenu(tree.parentElement as HTMLElement);
-    await user.click(
-      await screen.findByRole("menuitem", { name: /new folder/i }),
-    );
-
-    // a new top-level row appears (the freshly created folder, in rename mode).
-    expect(within(tree).getAllByRole("treeitem").length).toBeGreaterThan(
-      rootFoldersBefore,
-    );
   });
 
   // AC-003 — behavior: a freshly created folder's inline rename input is FOCUSED

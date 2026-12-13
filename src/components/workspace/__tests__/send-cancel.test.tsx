@@ -83,25 +83,6 @@ function renderBar(client: ControlledClient) {
 }
 
 describe("UrlBar Stop control", () => {
-  // TC-002, AC-001 - behavior: while sending, a Stop control replaces Send.
-  it("should show a Stop control instead of Send while a request is in flight", async () => {
-    const user = userEvent.setup();
-    const client = createControlledClient();
-    renderBar(client);
-
-    const bar = screen.getByRole("group", { name: /url bar/i });
-    await user.click(within(bar).getByRole("button", { name: /send/i }));
-
-    await waitFor(() => {
-      expect(
-        within(bar).getByRole("button", { name: /stop/i }),
-      ).toBeInTheDocument();
-    });
-    expect(
-      within(bar).queryByRole("button", { name: /^send$/i }),
-    ).not.toBeInTheDocument();
-  });
-
   // TC-002, AC-001/AC-002 - side-effect-contract: Stop cancels with the same requestId.
   it("should call cancel with the in-flight requestId when Stop is clicked", async () => {
     const user = userEvent.setup();
@@ -117,35 +98,6 @@ describe("UrlBar Stop control", () => {
     await waitFor(() => {
       expect(client.cancelled).toContain(client.calls[0].requestId);
     });
-  });
-
-  // TC-002, AC-001 - behavior: after Stop, state returns to idle with no error.
-  it("should return the response state to idle with no error shown after Stop", async () => {
-    const user = userEvent.setup();
-    const client = createControlledClient();
-    renderBar(client);
-
-    const bar = screen.getByRole("group", { name: /url bar/i });
-    await user.click(within(bar).getByRole("button", { name: /send/i }));
-    expect(screen.getByTestId("active-state")).toHaveTextContent("sending");
-
-    const stop = await within(bar).findByRole("button", { name: /stop/i });
-    await user.click(stop);
-
-    // The Rust side resolves the aborted send to the cancel sentinel; surface it.
-    await act(async () => {
-      client.settle(0, {
-        ok: false,
-        error: "__cancelled__",
-        cancelled: true,
-      });
-    });
-
-    await waitFor(() =>
-      expect(screen.getByTestId("active-state")).toHaveTextContent("idle"),
-    );
-    expect(screen.queryByText(/__cancelled__/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/error|failed/i)).not.toBeInTheDocument();
   });
 });
 

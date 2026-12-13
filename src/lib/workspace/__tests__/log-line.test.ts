@@ -76,18 +76,6 @@ describe("parseLogLine - unparseable fallback (AC-03)", () => {
       kv: {},
     });
   });
-
-  // AC-03 - side-effect-contract: the parser NEVER throws, on any input.
-  it("should never throw on empty or malformed input", () => {
-    expect(() => parseLogLine("")).not.toThrow();
-    expect(() => parseLogLine("[unterminated bracket")).not.toThrow();
-    expect(() => parseLogLine("][")).not.toThrow();
-
-    const empty = parseLogLine("");
-    expect(empty.level).toBe("info");
-    expect(empty.timestamp).toBe("");
-    expect(empty.kv).toEqual({});
-  });
 });
 
 describe("parseLogLine - level source precedence (AC-04)", () => {

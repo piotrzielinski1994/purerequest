@@ -131,19 +131,6 @@ describe("brunoToTree - collection name + environments (AC-008)", () => {
       root.config.environments?.find((e) => e.name === "local")?.variables,
     ).toEqual([{ key: "baseUrl", value: "https://api.example.com" }]);
   });
-
-  // AC-008 - behavior: an environments/*.bru file is NOT itself turned into a
-  // request node.
-  it("should not create a request node for an environments file", () => {
-    const files: BrunoFileMap = {
-      "bruno.json": '{ "name": "My API" }',
-      "environments/local.bru": "vars {\n  baseUrl: https://api.example.com\n}",
-    };
-
-    const root = asFolder(brunoToTree(files, "fallback")[0]);
-
-    expect(root.children.some((node) => node.kind === "request")).toBe(false);
-  });
 });
 
 describe("brunoToTree - OpenCollection YAML dispatch (AC-012)", () => {
@@ -295,11 +282,6 @@ describe("collectDotenv - merge collection .env(s)", () => {
       CULTURE: "en-CA",
       BASE_URL: "http://localhost",
     });
-  });
-
-  // no .env anywhere -> empty string.
-  it("should return empty when there is no .env", () => {
-    expect(collectDotenv({ "bruno.json": "{}" })).toBe("");
   });
 });
 

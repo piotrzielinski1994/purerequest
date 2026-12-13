@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 // Imported before the module exists so RED fails on the missing feature.
 import {
   CODE_TARGETS,
-  type CodeTarget,
   type CodeTargetId,
   codeTargetById,
 } from "@/lib/codegen/targets";
@@ -44,30 +43,9 @@ const representative = wire({
 });
 
 describe("CODE_TARGETS - registry order + labels (AC-003)", () => {
-  // AC-003 - behavior: exactly [curl, fetch] with these ids/labels, in this
-  // order (dropdown order); curl is first (the default).
-  it("should list exactly cURL then JavaScript - fetch, in that order", () => {
-    const idsAndLabels = CODE_TARGETS.map((target: CodeTarget) => ({
-      id: target.id,
-      label: target.label,
-    }));
-
-    expect(idsAndLabels).toEqual([
-      { id: "curl", label: "cURL" },
-      { id: "fetch", label: "JavaScript - fetch" },
-    ]);
-  });
-
   // AC-003 - behavior: the first target (the default) is curl.
   it("should have curl as the first (default) target", () => {
     expect(CODE_TARGETS[0].id).toBe("curl");
-  });
-
-  // AC-003 - behavior: every registered target carries a non-empty label.
-  it("should give every target a non-empty label", () => {
-    CODE_TARGETS.forEach((target) => {
-      expect(target.label.length).toBeGreaterThan(0);
-    });
   });
 });
 

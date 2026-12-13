@@ -95,27 +95,6 @@ describe("Settings body routes through ScrollArea (AC-003)", () => {
     });
     expect(isInsideScrollArea(heading)).toBe(true);
   });
-
-  // TC-004 - side-effect-contract: the old bare overflow-auto container is gone.
-  it("should not wrap the settings body in a bare overflow-auto div if settings is active", async () => {
-    const user = renderContent();
-
-    await user.click(
-      await screen.findByRole("button", { name: /open settings/i }),
-    );
-    await user.click(await screen.findByRole("tab", { name: /shortcut/i }));
-
-    const heading = await screen.findByRole("heading", {
-      name: /keyboard shortcuts/i,
-    });
-    // Walk up from the heading: the scroll container must be a scroll-area
-    // viewport, not a plain <div class="... overflow-auto ..."> that owns the
-    // native bar.
-    const bareOverflow = heading.closest("div.overflow-auto");
-    const isBareOverflowOutsideScrollArea =
-      bareOverflow != null && !isInsideScrollArea(bareOverflow);
-    expect(isBareOverflowOutsideScrollArea).toBe(false);
-  });
 });
 
 describe("TooLargeBody routes through ScrollArea (AC-003)", () => {

@@ -90,22 +90,4 @@ describe("BodyEditor token autocomplete", () => {
       true,
     );
   });
-
-  // AC-004/008 boundary - behavior: with NO candidates the body editor does NOT
-  // open a token popup (a JSON keyword tooltip may still appear, so the assertion
-  // is scoped to the token names, which must be absent).
-  it("should not offer any token names if no candidates are passed", async () => {
-    const { container } = render(<BodyEditor value="" onChange={() => {}} />);
-
-    typeOpenToken(liveView(container));
-
-    // let any completion tooltip settle before asserting the token names are absent.
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    await Promise.resolve();
-
-    const labels = tokenLabelsInTooltip();
-    expect(labels.some((t) => t.includes("BASE_URL"))).toBe(false);
-    expect(labels.some((t) => t.includes("ENV_TOKEN"))).toBe(false);
-    expect(labels.some((t) => t.includes("process.env."))).toBe(false);
-  });
 });

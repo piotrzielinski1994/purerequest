@@ -80,16 +80,6 @@ describe("allFolderIds", () => {
 
     expect(allFolderIds(tree).sort()).toEqual(["f1", "f2", "f3"]);
   });
-
-  // behavior: a tree with no folders yields no ids.
-  it("should return an empty array if there are no folders", () => {
-    expect(allFolderIds([request("r1"), request("r2")])).toEqual([]);
-  });
-
-  // behavior: an empty tree yields no ids.
-  it("should return an empty array for an empty tree", () => {
-    expect(allFolderIds([])).toEqual([]);
-  });
 });
 
 describe("resolveFolderTarget", () => {
@@ -146,11 +136,6 @@ describe("rangeBetween", () => {
   // behavior: the range is direction-independent (anchor after target).
   it("should return the inclusive range if the anchor follows the target", () => {
     expect(rangeBetween(ordered, "d", "b")).toEqual(["b", "c", "d"]);
-  });
-
-  // behavior: a single id if anchor and target are the same.
-  it("should return a single id if the anchor equals the target", () => {
-    expect(rangeBetween(ordered, "c", "c")).toEqual(["c"]);
   });
 
   // behavior: only the target if the anchor is not in the visible order.

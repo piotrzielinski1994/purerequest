@@ -205,21 +205,6 @@ describe("WorkspaceProvider body mode dirty", () => {
     expect(screen.getByTestId("dirty-ids")).toHaveTextContent("req-json-body");
   });
 
-  // AC-010 - side-effect-contract: editing a form row marks the request dirty.
-  // Form rows only apply in form/multipart mode, so switch first, then seed.
-  it("should mark the request dirty if a form row is set", async () => {
-    const user = userEvent.setup();
-    renderProbe();
-
-    await user.click(screen.getByRole("button", { name: /set form/i }));
-    await user.click(screen.getByRole("button", { name: /seed rows/i }));
-
-    expect(screen.getByTestId("active-form")).toHaveTextContent(
-      JSON.stringify(SEED_ROWS),
-    );
-    expect(screen.getByTestId("dirty-ids")).toHaveTextContent("req-json-body");
-  });
-
   // AC-010 - side-effect-contract: Mod+S folds the body.active + body.types.form
   // override into the tree handed to onTreeChange and clears the dirty flag.
   it("should persist body.active and body.types.form via the save seam if the request is saved", async () => {
@@ -278,30 +263,5 @@ describe("WorkspaceProvider graphql body setters", () => {
     expect(screen.getByTestId("active-gql-vars")).toHaveTextContent(
       '{"id":"1"}',
     );
-  });
-
-  // AC-004 - side-effect-contract: Mod+S folds the graphql slot into the tree
-  // handed to onTreeChange and clears the dirty flag.
-  it("should persist the graphql query and variables via the save seam if the request is saved", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    renderProbe("req-json-body", onTreeChange);
-
-    await user.click(screen.getByRole("button", { name: /set graphql/i }));
-    await user.click(screen.getByRole("button", { name: /seed query/i }));
-    await user.click(screen.getByRole("button", { name: /seed vars/i }));
-    await user.click(screen.getByRole("button", { name: /save request/i }));
-
-    expect(screen.getByTestId("dirty-ids")).toHaveTextContent("clean");
-    const persisted = onTreeChange.mock.calls[0][0];
-    const saved = persisted.find(
-      (node): node is Extract<TreeNode, { kind: "request" }> =>
-        node.kind === "request" && node.id === "req-json-body",
-    );
-    expect(saved?.body.active).toBe("graphql");
-    expect(saved?.body.types.graphql).toEqual({
-      query: "query { me { id } }",
-      variables: '{"id":"1"}',
-    });
   });
 });

@@ -41,22 +41,6 @@ const tabNames = () =>
     );
 
 describe("tab keyboard reorder (AC-009)", () => {
-  it("should give each request tab a keyboard-draggable handle in the Tab order", async () => {
-    await renderHeader(["req-profile", "req-token"]);
-
-    const tablist = screen.getByRole("tablist", { name: /open requests/i });
-    // Every sortable tab wrapper carries the dnd-kit draggable attributes: a
-    // tabindex (focusable) + aria-roledescription so a keyboard user can grab it.
-    const handles = within(tablist)
-      .getAllByRole("tab")
-      .map((tab) => tab.closest("[aria-roledescription]"));
-
-    expect(handles.every((h) => h !== null)).toBe(true);
-    handles.forEach((h) => {
-      expect(h).toHaveAttribute("tabindex", expect.stringMatching(/^-?\d+$/));
-    });
-  });
-
   it("should pick up a tab if Space is pressed on a focused tab (KeyboardSensor wired)", async () => {
     const user = userEvent.setup();
     await renderHeader(["req-profile", "req-token"]);

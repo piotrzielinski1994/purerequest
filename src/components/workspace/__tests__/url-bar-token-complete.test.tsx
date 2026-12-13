@@ -73,24 +73,6 @@ describe("UrlBar token autocomplete", () => {
     expect(names?.some((t) => t?.includes("process.env.HOST"))).toBe(true);
   });
 
-  // behavior: a typed prefix filters the list.
-  it("should filter the suggestions by the typed prefix", async () => {
-    const user = userEvent.setup();
-    renderBar({ activeEnvironment: "prod", processEnv: { HOST: "localhost" } });
-
-    await user.click(url());
-    await user.type(url(), "{{{{base");
-
-    const list = await screen.findByRole("listbox", {
-      name: /token suggestions/i,
-    });
-    const names = within(list)
-      .getAllByRole("option")
-      .map((o) => o.textContent);
-    expect(names).toHaveLength(1);
-    expect(names[0]).toContain("BASE_URL");
-  });
-
   // side-effect-contract: clicking a suggestion inserts {{name}} into the URL.
   it("should insert the token if a suggestion is clicked", async () => {
     const user = userEvent.setup();

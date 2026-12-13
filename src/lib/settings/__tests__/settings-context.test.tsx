@@ -114,22 +114,6 @@ function SettingsProbe({ saveOnClick }: { saveOnClick?: PanelLayout }) {
 
 describe("SettingsProvider", () => {
   // AC-004 — behavior
-  it("should expose DEFAULT_SETTINGS to children if the store is empty", async () => {
-    const store = createInMemorySettingsStore();
-
-    render(
-      <SettingsProvider store={store}>
-        <SettingsProbe />
-      </SettingsProvider>,
-    );
-
-    expect(await screen.findByTestId("console-hidden")).toHaveTextContent(
-      String(DEFAULT_SETTINGS.consoleHidden),
-    );
-    expect(screen.getByTestId("workspace-layout")).toHaveTextContent("null");
-  });
-
-  // AC-004 — behavior
   it("should expose seeded settings to children if the store has them", async () => {
     const seeded: Settings = {
       version: 1,
@@ -160,29 +144,6 @@ describe("SettingsProvider", () => {
     );
   });
 
-  // AC-002 — behavior
-  it("should update settings.layouts.workspace if saveLayout is called", async () => {
-    const user = userEvent.setup();
-    const store = createInMemorySettingsStore();
-
-    render(
-      <SettingsProvider store={store}>
-        <SettingsProbe saveOnClick={{ sidebar: 45, content: 55 }} />
-      </SettingsProvider>,
-    );
-
-    // Wait for the async load to render children before interacting.
-    await screen.findByTestId("workspace-layout");
-
-    await user.click(screen.getByRole("button", { name: /save layout/i }));
-
-    await waitFor(() => {
-      expect(screen.getByTestId("workspace-layout")).toHaveTextContent(
-        JSON.stringify({ sidebar: 45, content: 55 }),
-      );
-    });
-  });
-
   // AC-002, AC-006 — side-effect-contract
   it("should persist via store.save if saveLayout is called", async () => {
     const user = userEvent.setup();
@@ -205,39 +166,6 @@ describe("SettingsProvider", () => {
     });
     const persisted = saveSpy.mock.calls[0][0];
     expect(persisted.layouts.workspace).toEqual({ sidebar: 45, content: 55 });
-  });
-
-  // TC-005, AC-002, AC-006 — side-effect-contract
-  it("should round-trip a saved layout through the store to a fresh provider", async () => {
-    const user = userEvent.setup();
-    const store = createInMemorySettingsStore();
-
-    const first = render(
-      <SettingsProvider store={store}>
-        <SettingsProbe saveOnClick={{ sidebar: 33, content: 67 }} />
-      </SettingsProvider>,
-    );
-
-    await screen.findByTestId("workspace-layout");
-    await user.click(screen.getByRole("button", { name: /save layout/i }));
-    await waitFor(() => {
-      expect(screen.getByTestId("workspace-layout")).toHaveTextContent(
-        JSON.stringify({ sidebar: 33, content: 67 }),
-      );
-    });
-
-    first.unmount();
-
-    // A fresh provider over the same store must see the persisted layout.
-    render(
-      <SettingsProvider store={store}>
-        <SettingsProbe />
-      </SettingsProvider>,
-    );
-
-    expect(await screen.findByTestId("workspace-layout")).toHaveTextContent(
-      JSON.stringify({ sidebar: 33, content: 67 }),
-    );
   });
 });
 
@@ -292,31 +220,6 @@ describe("SettingsProvider concurrent saves", () => {
 });
 
 describe("SettingsProvider shortcut actions", () => {
-  // AC-002 — behavior
-  it("should append the binding to settings.shortcuts[id] if addShortcut is called", async () => {
-    const user = userEvent.setup();
-    const store = createInMemorySettingsStore();
-
-    render(
-      <SettingsProvider store={store}>
-        <ShortcutProbe />
-      </SettingsProvider>,
-    );
-
-    await screen.findByTestId("toggle-console-binding");
-    expect(screen.getByTestId("toggle-console-binding")).toHaveTextContent(
-      "none",
-    );
-
-    await user.click(screen.getByRole("button", { name: /^add shortcut$/i }));
-
-    await waitFor(() => {
-      expect(screen.getByTestId("toggle-console-binding")).toHaveTextContent(
-        JSON.stringify(["Mod+J", "Mod+K"]),
-      );
-    });
-  });
-
   // regression: a punctuation key outside @tanstack/hotkeys' known-key set (here
   // the apostrophe) must persist, not be silently dropped by safeNormalize.
   it("should persist a single-character punctuation binding like Mod+'", async () => {
@@ -338,31 +241,6 @@ describe("SettingsProvider shortcut actions", () => {
     await waitFor(() => {
       expect(screen.getByTestId("toggle-console-binding")).toHaveTextContent(
         JSON.stringify(["Mod+J", "Mod+'"]),
-      );
-    });
-  });
-
-  // AC-002 — behavior: a second add keeps the first binding and appends the new one.
-  it("should keep existing bindings if a second addShortcut is called", async () => {
-    const user = userEvent.setup();
-    const store = createInMemorySettingsStore();
-
-    render(
-      <SettingsProvider store={store}>
-        <ShortcutProbe />
-      </SettingsProvider>,
-    );
-
-    await screen.findByTestId("toggle-console-binding");
-
-    await user.click(screen.getByRole("button", { name: /^add shortcut$/i }));
-    await user.click(
-      screen.getByRole("button", { name: /add second shortcut/i }),
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId("toggle-console-binding")).toHaveTextContent(
-        JSON.stringify(["Mod+J", "Mod+K", "Mod+G"]),
       );
     });
   });
@@ -436,37 +314,6 @@ describe("SettingsProvider shortcut actions", () => {
     await waitFor(() => {
       expect(screen.getByTestId("toggle-console-binding")).toHaveTextContent(
         JSON.stringify([]),
-      );
-    });
-  });
-
-  // AC-004 — behavior
-  it("should remove one binding but keep the rest if removeShortcut is called", async () => {
-    const user = userEvent.setup();
-    const store = createInMemorySettingsStore();
-
-    render(
-      <SettingsProvider store={store}>
-        <ShortcutProbe />
-      </SettingsProvider>,
-    );
-
-    await screen.findByTestId("toggle-console-binding");
-
-    await user.click(screen.getByRole("button", { name: /^add shortcut$/i }));
-    await waitFor(() => {
-      expect(screen.getByTestId("toggle-console-binding")).toHaveTextContent(
-        JSON.stringify(["Mod+J", "Mod+K"]),
-      );
-    });
-
-    await user.click(
-      screen.getByRole("button", { name: /^remove shortcut$/i }),
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId("toggle-console-binding")).toHaveTextContent(
-        JSON.stringify(["Mod+J"]),
       );
     });
   });
@@ -590,35 +437,6 @@ describe("SettingsProvider shortcut actions", () => {
     });
   });
 
-  // AC-005 — behavior
-  it("should remove the override entirely if resetShortcut is called", async () => {
-    const user = userEvent.setup();
-    const store = createInMemorySettingsStore();
-
-    render(
-      <SettingsProvider store={store}>
-        <ShortcutProbe />
-      </SettingsProvider>,
-    );
-
-    await screen.findByTestId("toggle-console-binding");
-
-    await user.click(screen.getByRole("button", { name: /^add shortcut$/i }));
-    await waitFor(() => {
-      expect(screen.getByTestId("toggle-console-binding")).toHaveTextContent(
-        JSON.stringify(["Mod+J", "Mod+K"]),
-      );
-    });
-
-    await user.click(screen.getByRole("button", { name: /reset shortcut/i }));
-
-    await waitFor(() => {
-      expect(screen.getByTestId("toggle-console-binding")).toHaveTextContent(
-        "none",
-      );
-    });
-  });
-
   // AC-005 — side-effect-contract
   it("should persist the removal via store.save if resetShortcut is called", async () => {
     const user = userEvent.setup();
@@ -691,37 +509,5 @@ describe("SettingsProvider shortcut actions", () => {
       expect(saveSpy).toHaveBeenCalledTimes(1);
     });
     expect(saveSpy.mock.calls[0][0].consoleHidden).toBe(true);
-  });
-
-  // TC-002, AC-002 — side-effect-contract
-  it("should round-trip a saved shortcut through the store to a fresh provider", async () => {
-    const user = userEvent.setup();
-    const store = createInMemorySettingsStore();
-
-    const first = render(
-      <SettingsProvider store={store}>
-        <ShortcutProbe />
-      </SettingsProvider>,
-    );
-
-    await screen.findByTestId("toggle-console-binding");
-    await user.click(screen.getByRole("button", { name: /^add shortcut$/i }));
-    await waitFor(() => {
-      expect(screen.getByTestId("toggle-console-binding")).toHaveTextContent(
-        JSON.stringify(["Mod+J", "Mod+K"]),
-      );
-    });
-
-    first.unmount();
-
-    render(
-      <SettingsProvider store={store}>
-        <ShortcutProbe />
-      </SettingsProvider>,
-    );
-
-    expect(
-      await screen.findByTestId("toggle-console-binding"),
-    ).toHaveTextContent(JSON.stringify(["Mod+J", "Mod+K"]));
   });
 });

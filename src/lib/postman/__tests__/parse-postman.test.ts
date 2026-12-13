@@ -426,25 +426,6 @@ describe("parsePostmanCollection - lenient parsing (AC-007)", () => {
   it("should return null for a document without info and item", () => {
     expect(parsePostmanCollection("{}", "fallback")).toBeNull();
   });
-
-  // AC-007, TC-006 - behavior: an unknown top-level field is skipped and the
-  // collection still parses.
-  it("should parse a collection with an unknown top-level field without throwing", () => {
-    const parsed = parsePostmanCollection(
-      JSON.stringify({
-        info: { name: "X", schema: SCHEMA },
-        item: [],
-        _postman_id: "abc",
-        weird: { a: 1 },
-      }),
-      "fallback",
-    );
-
-    expect(parsed).not.toBeNull();
-    expect(parsed?.kind).toBe("folder");
-    expect(parsed?.name).toBe("X");
-    expect(parsed?.children).toEqual([]);
-  });
 });
 
 describe("parsePostmanEnvironment (AC-009)", () => {

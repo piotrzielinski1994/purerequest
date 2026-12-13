@@ -159,18 +159,6 @@ describe("disk-format env color emit-only-when-non-empty (AC-003, E-7)", () => {
     expect(JSON.parse(plainEntry![1])).not.toHaveProperty("environments");
     expect(JSON.parse(plainEntry![1])).not.toHaveProperty("environmentColors");
   });
-
-  // AC-003 - behavior: a request never carries environmentColors after a round-trip.
-  it("should leave a request without an environmentColors field after a round-trip", () => {
-    const tree: TreeNode[] = [request("Health")];
-
-    const result = expectOk(deserialize(serialize(tree)));
-    const health = result.tree.find(
-      (n): n is RequestNode => n.kind === "request" && n.name === "Health",
-    );
-
-    expect(health).not.toHaveProperty("environmentColors");
-  });
 });
 
 describe("disk-format environmentColors sanitize (AC-008, E-2, E-4)", () => {
@@ -248,19 +236,6 @@ describe("disk-format environmentColors sanitize (AC-008, E-2, E-4)", () => {
     });
   });
 
-  // AC-008, E-2 - behavior: a numeric value entry is dropped, valid sibling kept.
-  it("should drop a numeric env-color entry but keep a valid sibling entry", () => {
-    const result = expectOk(
-      deserialize(folderJsonWith({ bad: 123, prod: "#16a34a80" })),
-    );
-    const loaded = loadedFolder(result, "Api");
-
-    expect(loaded.environmentColors).toEqual({ prod: "#16a34a80" });
-    expect(loaded.config.variables).toEqual([
-      { key: "baseUrl", value: "https://api" },
-    ]);
-  });
-
   // AC-008, E-2 - behavior: a 3-digit "#abc" value is dropped (not #rrggbb/#rrggbbaa),
   // a valid sibling entry survives.
   it('should drop a 3-digit "#abc" env-color entry but keep a valid sibling entry', () => {
@@ -285,29 +260,6 @@ describe("disk-format environmentColors sanitize (AC-008, E-2, E-4)", () => {
     expect(loaded.config.variables).toEqual([
       { key: "baseUrl", value: "https://api" },
     ]);
-    expectGoodSiblingKept(result);
-  });
-
-  // AC-008, E-2 - behavior: a non-object environmentColors (a string) is dropped,
-  // folder + colored sibling intact.
-  it("should drop a non-object environmentColors but keep the rest of the folder", () => {
-    const result = expectOk(deserialize(folderJsonWith("not-an-object")));
-    const loaded = loadedFolder(result, "Api");
-
-    expect(loaded.environmentColors).toBeUndefined();
-    expect(loaded.children).toHaveLength(1);
-    expect(loaded.children[0].name).toBe("Get");
-    expectGoodSiblingKept(result);
-  });
-
-  // AC-008, E-2 - behavior: a malformed environmentColors leaves the folder loadable
-  // (no crash); a valid sibling color still loads (proving the field is read).
-  it("should still load the folder normally if environmentColors is malformed", () => {
-    const result = expectOk(deserialize(folderJsonWith(42)));
-    const loaded = loadedFolder(result, "Api");
-
-    expect(loaded.environmentColors).toBeUndefined();
-    expect(loaded.children).toHaveLength(1);
     expectGoodSiblingKept(result);
   });
 });

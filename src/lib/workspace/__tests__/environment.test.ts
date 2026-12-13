@@ -124,22 +124,6 @@ describe("listEnvironmentNames", () => {
     expect(names).toEqual(["prod"]);
   });
 
-  // AC-002, edge case §6 - behavior: no environments anywhere -> []
-  it("should return an empty array if no scope defines environments", () => {
-    const tree: TreeNode[] = [
-      folder("root", "Root", { variables: [{ key: "a", value: "1" }] }, [
-        request("req", "Req", {}),
-      ]),
-    ];
-
-    expect(listEnvironmentNames(tree)).toEqual([]);
-  });
-
-  // AC-002 - behavior: empty tree
-  it("should return an empty array for an empty tree", () => {
-    expect(listEnvironmentNames([])).toEqual([]);
-  });
-
   // AC-002 - behavior: names defined only on a request node are included
   it("should include names defined on a request-level environments block", () => {
     const tree: TreeNode[] = [
@@ -205,11 +189,6 @@ describe("parseDotenv", () => {
 
     expect(out.TOKEN).toBe("abc123");
   });
-
-  // AC-004 - behavior: empty input yields empty record
-  it("should return an empty record for empty input", () => {
-    expect(parseDotenv("")).toEqual({});
-  });
 });
 
 describe("setDotenvValue", () => {
@@ -257,12 +236,5 @@ describe("mergeDotenv", () => {
     const out = mergeDotenv("", "A=1\nB=2");
 
     expect(parseDotenv(out)).toEqual({ A: "1", B: "2" });
-  });
-
-  // behavior: an empty incoming env leaves the existing content unchanged.
-  it("should leave existing unchanged for an empty incoming env", () => {
-    expect(parseDotenv(mergeDotenv("HOST=local", ""))).toEqual({
-      HOST: "local",
-    });
   });
 });

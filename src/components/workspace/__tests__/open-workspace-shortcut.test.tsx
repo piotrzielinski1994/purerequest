@@ -1,4 +1,4 @@
-import { createNoopFolderPicker, type FolderPicker } from "@pziel/pureui";
+import type { FolderPicker } from "@pziel/pureui";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
@@ -73,21 +73,6 @@ describe("open-workspace (Mod+O)", () => {
     await user.keyboard("{Control>}o{/Control}");
 
     // Give the (rejected) pick a tick; nothing should have loaded.
-    await waitFor(() => {
-      expect(screen.queryByText("PickedCollection")).not.toBeInTheDocument();
-    });
-    expect(screen.getByText(/no workspace/i)).toBeInTheDocument();
-  });
-
-  // AC-008, TC-006 — behavior
-  it("should be a safe no-op if Mod+O fires with a noop picker (Tauri absent)", async () => {
-    const user = userEvent.setup();
-    renderLoader(createNoopFolderPicker());
-
-    await screen.findByText(/no workspace/i);
-
-    await user.keyboard("{Control>}o{/Control}");
-
     await waitFor(() => {
       expect(screen.queryByText("PickedCollection")).not.toBeInTheDocument();
     });

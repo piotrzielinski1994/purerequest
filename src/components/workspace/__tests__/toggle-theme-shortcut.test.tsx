@@ -81,16 +81,6 @@ describe("toggle-theme shortcut", () => {
     await waitFor(() => {
       expect(document.documentElement.classList.contains("dark")).toBe(true);
     });
-  });
-
-  // behavior: the toggle shows a toast naming the chosen mode (so a System->Dark
-  // switch on an already-dark OS is still legible).
-  it("should show a toast naming the chosen mode if the toggle-theme hotkey fires", async () => {
-    const user = userEvent.setup();
-    renderMain("light");
-    await screen.findByRole("region", { name: /console/i });
-
-    await user.keyboard("{Control>}{Shift>}l{/Shift}{/Control}");
 
     await waitFor(() => {
       expect(

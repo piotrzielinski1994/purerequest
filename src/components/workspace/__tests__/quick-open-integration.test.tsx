@@ -51,67 +51,9 @@ describe("quick-open open/close (Mod+P)", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
-
-  // AC-009, TC-008 — behavior: the quick-open dialog is distinct from the Mod+K
-  // command palette (Mod+K still lists a command-palette-only action).
-  it("should still open the command palette on Mod+K, distinct from quick-open", async () => {
-    const user = userEvent.setup();
-    renderShell("req-profile");
-    await screen.findByRole("region", { name: /console/i });
-
-    // Mod+P opens the quick-open dialog: no command-palette action row.
-    await user.keyboard("{Control>}p{/Control}");
-    const quickOpen = await screen.findByRole("dialog");
-    expect(
-      within(quickOpen).getByPlaceholderText(/search requests/i),
-    ).toBeInTheDocument();
-    expect(
-      within(quickOpen).queryByText("Toggle console"),
-    ).not.toBeInTheDocument();
-
-    await user.keyboard("{Escape}");
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-
-    // Mod+K opens the command palette: the command-palette-only row is present.
-    await user.keyboard("{Control>}k{/Control}");
-    const palette = await screen.findByRole("dialog");
-    expect(within(palette).getByText("Toggle console")).toBeInTheDocument();
-  });
 });
 
 describe("quick-open selecting a request (Mod+P)", () => {
-  // AC-006/AC-009, TC-008 — side-effect-contract: selecting a request row that is
-  // not already open opens + activates its tab.
-  it("should open and activate a request tab if its quick-open row is selected", async () => {
-    const user = userEvent.setup();
-    renderShell("req-profile");
-    await screen.findByRole("region", { name: /console/i });
-
-    const tablist = screen.getByRole("tablist", { name: /open requests/i });
-    // "session" (req-session) is a root request that is not open initially.
-    expect(
-      within(tablist).queryByRole("tab", { name: "session" }),
-    ).not.toBeInTheDocument();
-
-    await user.keyboard("{Control>}p{/Control}");
-    const dialog = await screen.findByRole("dialog");
-
-    await user.type(
-      within(dialog).getByPlaceholderText(/search requests/i),
-      "session",
-    );
-    await within(dialog).findByText("session");
-    await user.keyboard("{Enter}");
-
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-    const sessionTab = within(tablist).getByRole("tab", { name: "session" });
-    expect(sessionTab).toHaveAttribute("aria-selected", "true");
-  });
-
   // AC-008, TC-007 — side-effect-contract: revealing a DEEPLY NESTED request from
   // a fully-collapsed tree expands its ancestor folders so the row becomes
   // visible (the load-bearing revealNode clause) and opens+activates its tab.

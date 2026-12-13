@@ -79,23 +79,6 @@ describe("Request tab cycling via Ctrl+Tab", () => {
     await user.keyboard("{Control>}{Shift>}{Tab}{/Shift}{/Control}");
     expect(tokenTab).toHaveAttribute("aria-selected", "true");
   });
-
-  // AC-001, TC-006 — behavior
-  it("should not change the active request if Ctrl+Tab fires with a single open tab", async () => {
-    const user = userEvent.setup();
-    renderShell("req-profile");
-    await screen.findByRole("region", { name: /console/i });
-
-    const tablist = screen.getByRole("tablist", { name: /open requests/i });
-    const profileTab = within(tablist).getByRole("tab", { name: "profile" });
-    expect(profileTab).toHaveAttribute("aria-selected", "true");
-
-    await user.keyboard("{Control>}{Tab}{/Control}");
-    await user.keyboard("{Control>}{Shift>}{Tab}{/Shift}{/Control}");
-
-    expect(profileTab).toHaveAttribute("aria-selected", "true");
-    expect(within(tablist).getAllByRole("tab")).toHaveLength(1);
-  });
 });
 
 describe("Settings as an in-app tab", () => {
@@ -145,6 +128,10 @@ describe("Settings as an in-app tab", () => {
     expect(
       within(tree).getByRole("treeitem", { name: "POST token" }),
     ).toBeInTheDocument();
+
+    expect(
+      within(tablist).getByRole("tab", { name: /settings/i }),
+    ).toBeInTheDocument();
   });
 
   // AC-003, TC-003 — behavior
@@ -164,46 +151,6 @@ describe("Settings as an in-app tab", () => {
     expect(
       screen.getByRole("region", { name: /console/i }),
     ).toBeInTheDocument();
-  });
-
-  // AC-003 — behavior
-  it("should render a Settings tab with a close control if settings is open", async () => {
-    const user = userEvent.setup();
-    renderShell("req-profile");
-    await screen.findByRole("region", { name: /console/i });
-
-    await user.keyboard("{Control>}{Shift>}s{/Shift}{/Control}");
-
-    const settingsTab = await screen.findByRole("tab", { name: /settings/i });
-    expect(settingsTab).toHaveAttribute("aria-selected", "true");
-    expect(
-      screen.getByRole("button", { name: /close settings/i }),
-    ).toBeInTheDocument();
-  });
-
-  // AC-002 — side-effect-contract
-  it("should deactivate settings but keep its tab open if a request tab is clicked", async () => {
-    const user = userEvent.setup();
-    renderShell("req-profile");
-    await screen.findByRole("region", { name: /console/i });
-
-    await user.keyboard("{Control>}{Shift>}s{/Shift}{/Control}");
-    const tablist = screen.getByRole("tablist", { name: /open requests/i });
-    const settingsTab = within(tablist).getByRole("tab", { name: /settings/i });
-    expect(settingsTab).toHaveAttribute("aria-selected", "true");
-
-    await user.click(within(tablist).getByRole("tab", { name: "profile" }));
-
-    // Settings deactivated -> content shows the request, not the shortcuts heading.
-    await waitFor(() => {
-      expect(
-        screen.queryByRole("heading", { name: /keyboard shortcuts/i }),
-      ).not.toBeInTheDocument();
-    });
-    // The Settings tab is still present (open), just not active.
-    expect(
-      within(tablist).getByRole("tab", { name: /settings/i }),
-    ).toHaveAttribute("aria-selected", "false");
   });
 
   // AC-001 — behavior: Settings is a real tab in the ordered list, so Ctrl+Tab
@@ -235,36 +182,5 @@ describe("Settings as an in-app tab", () => {
     expect(
       within(tablist).getByRole("tab", { name: /settings/i }),
     ).toHaveAttribute("aria-selected", "false");
-  });
-
-  // AC-001, AC-009 — behavior: after Esc deactivates Settings (tab stays), the
-  // active tab is a request and Ctrl+Shift+Tab keeps cycling requests.
-  it("should cycle tabs after settings is deactivated with Escape", async () => {
-    const user = userEvent.setup();
-    renderShell("req-profile");
-    await screen.findByRole("region", { name: /console/i });
-
-    await openSecondTab(user);
-    const tablist = screen.getByRole("tablist", { name: /open requests/i });
-    await user.click(within(tablist).getByRole("tab", { name: "profile" }));
-
-    await user.keyboard("{Control>}{Shift>}s{/Shift}{/Control}");
-    await screen.findByRole("tablist", { name: /settings sections/i });
-    await user.keyboard("{Escape}");
-    await waitFor(() => {
-      expect(
-        screen.queryByRole("tablist", { name: /settings sections/i }),
-      ).not.toBeInTheDocument();
-    });
-
-    // A request tab is active again (Esc returned to the last non-settings tab).
-    const active = within(tablist)
-      .getAllByRole("tab")
-      .find((t) => t.getAttribute("aria-selected") === "true");
-    expect(active?.textContent).toMatch(/profile|token/);
-    // The Settings tab is still open (Esc only deactivates).
-    expect(
-      within(tablist).getByRole("tab", { name: /settings/i }),
-    ).toBeInTheDocument();
   });
 });

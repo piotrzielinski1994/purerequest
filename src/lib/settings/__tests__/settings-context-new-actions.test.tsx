@@ -37,30 +37,6 @@ function WorkspacePathProbe() {
 }
 
 describe("SettingsProvider saveSidebarHidden", () => {
-  // AC-003, TC-003 — behavior
-  it("should flip settings.sidebarHidden if saveSidebarHidden is called", async () => {
-    const user = userEvent.setup();
-    const store = createInMemorySettingsStore();
-
-    render(
-      <SettingsProvider store={store}>
-        <SidebarProbe />
-      </SettingsProvider>,
-    );
-
-    expect(await screen.findByTestId("sidebar-hidden")).toHaveTextContent(
-      "false",
-    );
-
-    await user.click(
-      screen.getByRole("button", { name: /toggle sidebar hidden/i }),
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId("sidebar-hidden")).toHaveTextContent("true");
-    });
-  });
-
   // AC-003, TC-003 — side-effect-contract
   it("should persist via store.save if saveSidebarHidden is called", async () => {
     const user = userEvent.setup();

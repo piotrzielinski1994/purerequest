@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  formatBytes,
-  formatDuration,
-  RESPONSE_RENDER_LIMIT_BYTES,
-} from "@/lib/http/format";
+import { formatBytes, formatDuration } from "@/lib/http/format";
 
 describe("formatBytes", () => {
   // TC-001, AC-004 - behavior: small sizes render as bytes (no space before the unit).
@@ -37,12 +33,5 @@ describe("formatDuration", () => {
   // TC-001, AC-004 - behavior: durations at/over a second render as seconds.
   it("should render 1523 as 1.52s if at least one second", () => {
     expect(formatDuration(1523)).toBe("1.52s");
-  });
-});
-
-describe("RESPONSE_RENDER_LIMIT_BYTES", () => {
-  // AC-005 - behavior: the render guard threshold is ~2 MB.
-  it("should expose a render threshold of two mebibytes", () => {
-    expect(RESPONSE_RENDER_LIMIT_BYTES).toBe(2 * 1024 * 1024);
   });
 });

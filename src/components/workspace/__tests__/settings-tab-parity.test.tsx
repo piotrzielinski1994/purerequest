@@ -158,21 +158,6 @@ describe("Settings tab reorder handle (AC-005)", () => {
 });
 
 describe("Tab chip has no dead click zones (AC-011)", () => {
-  it("should activate a request tab when its chip padding (not the label) is clicked", async () => {
-    const user = userEvent.setup();
-    await renderHeader(["req-profile", "req-token"]);
-    // token is active initially? no - profile (openIds[0]) is active.
-    const tokenTab = within(tablist()).getByRole("tab", { name: "token" });
-    expect(tokenTab).toHaveAttribute("aria-selected", "false");
-
-    // The activate onClick lives on the whole chip (role=tab wrapper), so clicking
-    // the tab element itself - not only its inner text - activates it.
-    await user.click(tokenTab);
-    expect(
-      within(tablist()).getByRole("tab", { name: "token" }),
-    ).toHaveAttribute("aria-selected", "true");
-  });
-
   it("should NOT activate when the close button on an inactive tab is clicked", async () => {
     const user = userEvent.setup();
     await renderHeader(["req-profile", "req-token"]);

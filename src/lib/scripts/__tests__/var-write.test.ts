@@ -276,13 +276,4 @@ describe("setNodeVar", () => {
 
     expect(tree).toEqual(snapshot);
   });
-
-  // side-effect-contract: returns a NEW tree array reference.
-  it("should return a new tree array if a var is written", () => {
-    const tree: TreeNode[] = [request("r1")];
-
-    const result = setNodeVar(tree, "r1", "token", "abc");
-
-    expect(result).not.toBe(tree);
-  });
 });

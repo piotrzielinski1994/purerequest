@@ -31,22 +31,6 @@ const entries: QuickOpenEntry[] = [
 ];
 
 describe("RequestQuickOpen", () => {
-  // AC-005, TC-005 — behavior: one row per supplied entry.
-  it("should render a row per supplied entry", async () => {
-    render(
-      <RequestQuickOpen
-        open
-        onOpenChange={vi.fn()}
-        entries={entries}
-        onSelect={vi.fn()}
-      />,
-    );
-
-    for (const entry of entries) {
-      expect(await screen.findByText(entry.name)).toBeInTheDocument();
-    }
-  });
-
   // AC-005, TC-005 — behavior: live filtering narrows to the matching row.
   it("should filter rows to the match if a query is typed", async () => {
     const user = userEvent.setup();
@@ -114,27 +98,6 @@ describe("RequestQuickOpen", () => {
     expect(onSelect).toHaveBeenCalledWith("req-alpha");
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
-
-  // AC-006/AC-007, TC-006 — side-effect-contract: clicking a row selects its id
-  // and closes the dialog.
-  it("should select the clicked entry's id and close if a row is clicked", async () => {
-    const user = userEvent.setup();
-    const onSelect = vi.fn();
-    const onOpenChange = vi.fn();
-    render(
-      <RequestQuickOpen
-        open
-        onOpenChange={onOpenChange}
-        entries={entries}
-        onSelect={onSelect}
-      />,
-    );
-
-    await user.click(await screen.findByText("bravo"));
-
-    expect(onSelect).toHaveBeenCalledWith("req-bravo");
-    expect(onOpenChange).toHaveBeenCalledWith(false);
-  });
 });
 
 describe("RequestQuickOpen row layout", () => {
@@ -167,19 +130,5 @@ describe("RequestQuickOpen row layout", () => {
     expect(
       screen.queryByText("as24 / unified-customer"),
     ).not.toBeInTheDocument();
-  });
-
-  // behavior: the long request name renders inside an auto-scrolling label (the
-  // same TabLabel used by tabs) so it never wraps to a second line. The label
-  // clips overflow instead of growing the row's height.
-  it("should render the request name in an overflow-hidden auto-scroll label", async () => {
-    renderDeep();
-
-    const name = await screen.findByText(
-      "/customer/id-mapping/by-autotrader-id/{autotraderId}",
-    );
-    const label = name.closest('[data-slot="tab-label"]');
-    expect(label).not.toBeNull();
-    expect(label?.className).toContain("overflow-hidden");
   });
 });

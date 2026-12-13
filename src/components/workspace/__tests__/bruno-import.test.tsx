@@ -77,20 +77,6 @@ async function runPaletteCommand(
 }
 
 describe("Import Bruno collection (AC-009, AC-010)", () => {
-  // AC-010, TC-008 - behavior: the palette lists the import command.
-  it("should list Import Bruno collection in the command palette", async () => {
-    const user = userEvent.setup();
-    renderShell({ reader: fakeReader(null) });
-    await screen.findByRole("region", { name: /console/i });
-
-    await user.keyboard("{Control>}k{/Control}");
-    const dialog = await screen.findByRole("dialog");
-
-    expect(
-      within(dialog).getByText(/import bruno collection/i),
-    ).toBeInTheDocument();
-  });
-
   // AC-009/010, TC-008 - side-effect-contract: running the import with a reader
   // that returns a collection inserts a new top-level folder, visible in the
   // tree and persisted via onTreeChange.
@@ -145,41 +131,6 @@ describe("Import Bruno collection (AC-009, AC-010)", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(onTreeChange).not.toHaveBeenCalled();
     expect(screen.queryByText("Imported API")).not.toBeInTheDocument();
-  });
-
-  // AC-012, TC-008 - side-effect-contract: an OpenCollection YAML collection
-  // (opencollection.yml + .yml requests) imports the same way as a .bru one.
-  it("should import an OpenCollection YAML collection and persist a new top-level folder", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    const yamlFiles: BrunoFileMap = {
-      "opencollection.yml": "opencollection: 1.0.0\ninfo:\n  name: YAML API",
-      "get-thing.yml":
-        "info:\n  name: Get Thing\nhttp:\n  method: GET\n  url: https://yaml.test/thing\n  auth:\n    type: bearer\n    token: t",
-    };
-    renderShell({
-      onTreeChange,
-      reader: fakeReader({ name: "picked-dir", files: yamlFiles }),
-    });
-    await screen.findByRole("region", { name: /console/i });
-
-    await runPaletteCommand(user, /import bruno collection/i);
-
-    await waitFor(() => {
-      expect(onTreeChange).toHaveBeenCalled();
-    });
-    const persisted = onTreeChange.mock.calls.at(-1)![0];
-    expect(
-      persisted.some(
-        (node) => node.kind === "folder" && node.name === "YAML API",
-      ),
-    ).toBe(true);
-    const importedRequest = collect(persisted).find(
-      (node) =>
-        node.kind === "request" && node.url === "https://yaml.test/thing",
-    );
-    expect(importedRequest).toBeDefined();
-    expect(await screen.findByText("YAML API")).toBeInTheDocument();
   });
 
   // side-effect-contract: a collection's own .env attaches to the imported

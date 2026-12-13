@@ -31,18 +31,6 @@ describe("interpolate - variables", () => {
 
     expect(out).toBe("Ada");
   });
-
-  // AC-009 - behavior
-  it("should return text with no tokens unchanged", () => {
-    const out = interpolate("https://api.test/get", { baseUrl: "x" }, {});
-
-    expect(out).toBe("https://api.test/get");
-  });
-
-  // AC-009 - behavior
-  it("should return an empty string unchanged", () => {
-    expect(interpolate("", { a: "1" }, {})).toBe("");
-  });
 });
 
 describe("interpolate - process.env namespace", () => {

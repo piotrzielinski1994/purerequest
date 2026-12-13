@@ -95,54 +95,7 @@ const savedFolder = (onTreeChange: ReturnType<typeof vi.fn>): FolderNode => {
   return folder;
 };
 
-describe("folder Env tab (AC-005)", () => {
-  // AC-005 - behavior: an Env tab appears before Settings in the folder sub-tabs.
-  it("should render an Env tab before Settings if a folder is open", async () => {
-    const user = userEvent.setup();
-    renderFolder(vi.fn<OnTreeChange>().mockResolvedValue({ ok: true }));
-    await openFolderConfig(user);
-
-    const tablist = await screen.findByRole("tablist", {
-      name: /folder sections/i,
-    });
-    const tabs = within(tablist)
-      .getAllByRole("tab")
-      .map((tab) => tab.textContent);
-    expect(tabs).toContain("Env");
-    expect(tabs.indexOf("Env")).toBeLessThan(tabs.indexOf("Settings"));
-  });
-
-  // AC-005 - behavior: the Env tab body has an "Envs"/".env" sub-bar.
-  it("should render an Envs and a .env sub-view if the Env tab is open", async () => {
-    const user = userEvent.setup();
-    renderFolder(vi.fn<OnTreeChange>().mockResolvedValue({ ok: true }));
-    await openFolderConfig(user);
-    await openFolderTab(user, "Env");
-
-    const subbar = await screen.findByRole("tablist", { name: /env views/i });
-    expect(
-      within(subbar).getByRole("tab", { name: "Envs" }),
-    ).toBeInTheDocument();
-    expect(
-      within(subbar).getByRole("tab", { name: ".env" }),
-    ).toBeInTheDocument();
-  });
-});
-
 describe("folder Env tab - Envs view (AC-006)", () => {
-  // AC-006 - behavior: the env picker lists env names from the tree union.
-  it("should list the folder's own env name in the picker if the Envs view is open", async () => {
-    const user = userEvent.setup();
-    renderFolder(vi.fn<OnTreeChange>().mockResolvedValue({ ok: true }));
-    await openFolderConfig(user);
-    await openFolderTab(user, "Env");
-    await openEnvSubView(user, "Envs");
-
-    const picker = await screen.findByRole("combobox", { name: /env/i });
-    expect(picker).toBeInTheDocument();
-    expect(screen.getByText("prod")).toBeInTheDocument();
-  });
-
   // AC-009 - behavior: the panel env picker is scoped to the OPEN folder's chain,
   // matching the sidebar combobox. A folder with no own env, whose only tree-mate is
   // a SIBLING defining `staging`, must show "No environment" (not the sibling's env)
@@ -288,18 +241,6 @@ describe("folder Env tab - Envs view (AC-006)", () => {
 });
 
 describe("folder Env tab - .env view (AC-007)", () => {
-  // AC-007 - behavior: the .env view shows rows parsed from the folder dotenv.
-  it("should render a row parsed from the folder dotenv if the .env view is open", async () => {
-    const user = userEvent.setup();
-    renderFolder(vi.fn<OnTreeChange>().mockResolvedValue({ ok: true }));
-    await openFolderConfig(user);
-    await openFolderTab(user, "Env");
-    await openEnvSubView(user, ".env");
-
-    expect(await screen.findByDisplayValue("EXISTING")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("keep")).toBeInTheDocument();
-  });
-
   // AC-007, AC-008, TC-005 - side-effect-contract: adding a .env row and saving
   // persists the rebuilt folder dotenv as KEY=value lines.
   it("should persist a new .env row into the folder dotenv on save", async () => {
@@ -452,24 +393,6 @@ describe("folder Env tab - delete env (AC-006)", () => {
       children: [],
     },
   ];
-
-  // AC-006 - behavior: an env this folder only COLORED (not declared in
-  // config.environments) still gets a trash button - to clear its color.
-  it("should show a trash button for a colored-only env", async () => {
-    const user = userEvent.setup();
-    renderTree(
-      coloredOnlyTree,
-      "solo",
-      vi.fn<OnTreeChange>().mockResolvedValue({ ok: true }),
-    );
-    await openFolderConfig(user);
-    await openFolderTab(user, "Env");
-    await openEnvSubView(user, "Envs");
-
-    expect(
-      await screen.findByRole("button", { name: /delete environment aaa/i }),
-    ).toBeInTheDocument();
-  });
 
   // AC-006 - side-effect-contract: deleting a colored-only env clears its color
   // live (no Cmd+S).

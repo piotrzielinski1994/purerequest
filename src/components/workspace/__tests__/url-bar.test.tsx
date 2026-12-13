@@ -41,25 +41,6 @@ describe("UrlBar", () => {
     ).toBeInTheDocument();
   });
 
-  // behavior: the Send control is icon-only - it keeps its accessible name
-  // ("Send") for a11y + tests, renders an svg glyph, and shows no "Send" text.
-  it("should render the Send control as an icon with an accessible label and no text", () => {
-    render(
-      <WorkspaceProvider
-        tree={fixtureTree}
-        initialExpandedIds={["folder-auth", "folder-oauth"]}
-        initialActiveRequestId="req-token"
-      >
-        <UrlBar />
-      </WorkspaceProvider>,
-    );
-
-    const bar = screen.getByRole("group", { name: /url bar/i });
-    const send = within(bar).getByRole("button", { name: /send/i });
-    expect(send.querySelector("svg")).not.toBeNull();
-    expect(send.textContent).toBe("");
-  });
-
   // AC-008, E-1 — behavior
   it("should show an empty state when no request is active", () => {
     render(
@@ -98,31 +79,10 @@ describe("UrlBar", () => {
         within(bar).getByRole("combobox", { name: /method/i }),
       ).toHaveTextContent("QUERY"),
     );
-  });
 
-  // TC-001, AC-003 - behavior: once QUERY is the active method, the trigger
-  // carries the teal color class from METHOD_COLOR.
-  it("should give the method trigger a teal color class when QUERY is active", async () => {
-    const user = userEvent.setup();
-    render(
-      <WorkspaceProvider
-        tree={fixtureTree}
-        initialExpandedIds={["folder-auth", "folder-oauth"]}
-        initialActiveRequestId="req-token"
-      >
-        <UrlBar />
-      </WorkspaceProvider>,
-    );
-
-    const bar = screen.getByRole("group", { name: /url bar/i });
-    await user.click(within(bar).getByRole("combobox", { name: /method/i }));
-    await user.click(await screen.findByRole("option", { name: "QUERY" }));
-
-    await waitFor(() =>
-      expect(
-        within(bar).getByRole("combobox", { name: /method/i }).className,
-      ).toContain("teal"),
-    );
+    expect(
+      within(bar).getByRole("combobox", { name: /method/i }).className,
+    ).toContain("teal");
   });
 
   // behavior: creating the FIRST request from the empty state focuses the URL

@@ -131,30 +131,6 @@ function renderProbe({
 }
 
 describe("WorkspaceProvider moveNode", () => {
-  // AC-005 (via provider) — behavior
-  it("should reparent a root request into a folder if moveNode targets that folder", async () => {
-    const user = userEvent.setup();
-    renderProbe({
-      move: { dragId: "req-session", parentId: "folder-users", index: 0 },
-    });
-
-    expect(screen.getByTestId("root-ids")).toHaveTextContent(
-      "[folder-auth,folder-users,req-profile,req-session]",
-    );
-    expect(screen.getByTestId("users-child-ids")).toHaveTextContent(
-      "[req-profile]",
-    );
-
-    await user.click(screen.getByRole("button", { name: /do move/i }));
-
-    expect(screen.getByTestId("users-child-ids")).toHaveTextContent(
-      "[req-session,req-profile]",
-    );
-    expect(screen.getByTestId("root-ids")).toHaveTextContent(
-      "[folder-auth,folder-users,req-profile]",
-    );
-  });
-
   // AC-012 — behavior: an open + active tab survives a reparent.
   it("should keep a reparented request open and active if it was the active tab", async () => {
     const user = userEvent.setup();

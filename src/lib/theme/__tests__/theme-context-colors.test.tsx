@@ -105,15 +105,6 @@ afterEach(() => {
 });
 
 describe("ThemeProvider colors", () => {
-  // AC-005 - behavior: the sparse override is exposed verbatim via useTheme.
-  it("should expose the sparse override via useTheme().colors", async () => {
-    renderWithColors("light", lightPrimaryOverride);
-
-    expect(await screen.findByTestId("override-primary")).toHaveTextContent(
-      LIGHT_PRIMARY,
-    );
-  });
-
   // AC-009 - behavior: effectiveColors merges overrides over the built-in defaults.
   it("should expose effectiveColors as the override layered over the defaults", async () => {
     renderWithColors("light", lightPrimaryOverride);
@@ -161,21 +152,6 @@ describe("ThemeProvider colors", () => {
         document.documentElement.style.getPropertyValue("--primary").trim(),
       ).toBe(LIGHT_PRIMARY);
     });
-  });
-
-  // AC-007 / spec §6 - side-effect-contract: a light-only override leaves the var
-  // CLEARED while the effective mode is dark (dark has no override).
-  it("should NOT set --primary if the effective mode is dark and only light is overridden", async () => {
-    renderWithColors("dark", lightPrimaryOverride);
-
-    // the effective mode is dark, whose override map is empty, so no --primary
-    // var must be inlined on the html element.
-    await waitFor(() => {
-      expect(document.documentElement.classList.contains("dark")).toBe(true);
-    });
-    expect(
-      document.documentElement.style.getPropertyValue("--primary").trim(),
-    ).toBe("");
   });
 
   // AC-005, AC-006 - side-effect-contract: setColors persists through

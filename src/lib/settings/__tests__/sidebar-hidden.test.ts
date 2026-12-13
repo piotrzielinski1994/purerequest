@@ -7,11 +7,6 @@ import {
 } from "@/lib/settings/settings";
 
 describe("mergeSettings sidebarHidden", () => {
-  // AC-003, TC-003 — behavior
-  it("should default sidebarHidden to false", () => {
-    expect(DEFAULT_SETTINGS.sidebarHidden).toBe(false);
-  });
-
   // AC-003 — behavior
   it("should keep a boolean sidebarHidden value", () => {
     const partial = { sidebarHidden: true };

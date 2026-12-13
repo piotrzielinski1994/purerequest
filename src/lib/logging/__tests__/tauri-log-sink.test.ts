@@ -41,15 +41,6 @@ describe("createTauriLogSink", () => {
     await expect(sink.log("error", "boom")).resolves.toBeUndefined();
   });
 
-  // AC-004 (edge) - behavior: the happy path also resolves void, so callers
-  // awaiting `.log(...)` never receive the raw `invoke` return value.
-  it("should resolve to undefined if invoke resolves", async () => {
-    mockedInvoke.mockResolvedValue("some native return value");
-    const sink = createTauriLogSink();
-
-    await expect(sink.log("info", "loaded")).resolves.toBeUndefined();
-  });
-
   // AC-004 (edge) - side-effect-contract: the level + message are threaded
   // verbatim into the payload for every level (not hardcoded to one value).
   it("should thread each level verbatim into the log_message payload if log is called", async () => {

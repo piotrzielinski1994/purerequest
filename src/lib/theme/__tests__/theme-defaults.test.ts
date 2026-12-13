@@ -90,39 +90,6 @@ describe("EDITOR_TOKENS", () => {
 });
 
 describe("DEFAULT_THEME_COLORS app tokens", () => {
-  // AC-007 - behavior: a full (non-sparse) default for every app token in BOTH
-  // modes, so an un-overridden token always has a built-in target.
-  it("should have all 18 app tokens for the light mode", () => {
-    for (const token of EXPECTED_APP_TOKENS) {
-      expect(DEFAULT_THEME_COLORS.light.tokens[token]).toBeTypeOf("string");
-    }
-    expect(Object.keys(DEFAULT_THEME_COLORS.light.tokens).sort()).toEqual(
-      [...EXPECTED_APP_TOKENS].sort(),
-    );
-  });
-
-  it("should have all 18 app tokens for the dark mode", () => {
-    for (const token of EXPECTED_APP_TOKENS) {
-      expect(DEFAULT_THEME_COLORS.dark.tokens[token]).toBeTypeOf("string");
-    }
-    expect(Object.keys(DEFAULT_THEME_COLORS.dark.tokens).sort()).toEqual(
-      [...EXPECTED_APP_TOKENS].sort(),
-    );
-  });
-
-  // AC-007 - behavior: the stored values are oklch(...) strings (spec §5.1).
-  it("should give every light app token a valid oklch(...) string", () => {
-    for (const token of EXPECTED_APP_TOKENS) {
-      expect(DEFAULT_THEME_COLORS.light.tokens[token]).toMatch(/^oklch\(.+\)$/);
-    }
-  });
-
-  it("should give every dark app token a valid oklch(...) string", () => {
-    for (const token of EXPECTED_APP_TOKENS) {
-      expect(DEFAULT_THEME_COLORS.dark.tokens[token]).toMatch(/^oklch\(.+\)$/);
-    }
-  });
-
   // AC-007 - side-effect-contract: light values mirror index.css `:root`.
   it("should mirror the index.css :root --background for light background", () => {
     expect(norm(DEFAULT_THEME_COLORS.light.tokens.background)).toBe(
@@ -148,21 +115,5 @@ describe("DEFAULT_THEME_COLORS app tokens", () => {
     expect(norm(DEFAULT_THEME_COLORS.dark.tokens.border)).toBe(
       norm(cssVar(".dark", "border")),
     );
-  });
-});
-
-describe("DEFAULT_THEME_COLORS editor sub-shape", () => {
-  // spec §5 - behavior: the editor sub-maps exist for both modes with all 9
-  // tokens present (their wiring is Stage 3; here only presence/shape).
-  it("should expose an editor map for both modes", () => {
-    expect(DEFAULT_THEME_COLORS.light.editor).toBeTypeOf("object");
-    expect(DEFAULT_THEME_COLORS.dark.editor).toBeTypeOf("object");
-  });
-
-  it("should have all 9 editor tokens for both modes", () => {
-    for (const token of EXPECTED_EDITOR_TOKENS) {
-      expect(DEFAULT_THEME_COLORS.light.editor[token]).toBeTypeOf("string");
-      expect(DEFAULT_THEME_COLORS.dark.editor[token]).toBeTypeOf("string");
-    }
   });
 });

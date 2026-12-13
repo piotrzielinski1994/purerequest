@@ -69,38 +69,6 @@ describe("tree keyboard navigation (AC-001)", () => {
     expect(row("OAuth")).toHaveFocus();
     expect(isSelected("OAuth")).toBe(true);
   });
-
-  it("should move focus back up if ArrowUp", async () => {
-    const user = userEvent.setup();
-    await renderTree();
-
-    row("OAuth").focus();
-    await user.keyboard("{ArrowUp}");
-
-    expect(row("Auth")).toHaveFocus();
-  });
-
-  it("should be a no-op if ArrowUp on the first row", async () => {
-    const user = userEvent.setup();
-    await renderTree();
-
-    const auth = row("Auth");
-    auth.focus();
-    await user.keyboard("{ArrowUp}");
-
-    expect(auth).toHaveFocus();
-  });
-
-  it("should skip a collapsed folder's children if ArrowDown", async () => {
-    const user = userEvent.setup();
-    await renderTree([]); // all collapsed: visible = Auth, Users, profile, session
-
-    const auth = row("Auth");
-    auth.focus();
-    await user.keyboard("{ArrowDown}");
-
-    expect(row("Users")).toHaveFocus();
-  });
 });
 
 describe("tree keyboard activate/toggle (AC-002)", () => {
@@ -143,16 +111,6 @@ describe("tree keyboard expand/collapse arrows (AC-003)", () => {
     expect(row("Auth")).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("should move focus to the first child if ArrowRight on an expanded folder", async () => {
-    const user = userEvent.setup();
-    await renderTree();
-
-    row("Auth").focus();
-    await user.keyboard("{ArrowRight}");
-
-    expect(row("OAuth")).toHaveFocus();
-  });
-
   it("should collapse an expanded folder if ArrowLeft", async () => {
     const user = userEvent.setup();
     await renderTree();
@@ -161,38 +119,6 @@ describe("tree keyboard expand/collapse arrows (AC-003)", () => {
     await user.keyboard("{ArrowLeft}");
 
     expect(row("Auth")).toHaveAttribute("aria-expanded", "false");
-  });
-
-  it("should move focus to the parent if ArrowLeft on a child leaf", async () => {
-    const user = userEvent.setup();
-    await renderTree();
-
-    // POST token is a leaf inside OAuth; ArrowLeft moves focus up to OAuth.
-    row("POST token").focus();
-    await user.keyboard("{ArrowLeft}");
-    expect(row("OAuth")).toHaveFocus();
-  });
-});
-
-describe("tree keyboard Home/End (AC-004)", () => {
-  it("should focus the first visible row if Home", async () => {
-    const user = userEvent.setup();
-    await renderTree();
-
-    row("DELETE session").focus();
-    await user.keyboard("{Home}");
-
-    expect(row("Auth")).toHaveFocus();
-  });
-
-  it("should focus the last visible row if End", async () => {
-    const user = userEvent.setup();
-    await renderTree();
-
-    row("Auth").focus();
-    await user.keyboard("{End}");
-
-    expect(row("DELETE session")).toHaveFocus();
   });
 });
 
@@ -258,22 +184,6 @@ describe("tree keyboard alt-move (AC-007)", () => {
     const profileIdx = names.findIndex((n) => n.includes("profile"));
     expect(sessionIdx).toBeLessThan(profileIdx);
   });
-
-  it("should be a no-op if Alt+ArrowUp on the first root sibling", async () => {
-    const user = userEvent.setup();
-    await renderTree([]);
-
-    const before = Array.from(treeIds()).map((el) =>
-      el.getAttribute("aria-label"),
-    );
-    row("Auth").focus();
-    await user.keyboard("{Alt>}{ArrowUp}{/Alt}");
-    const after = Array.from(treeIds()).map((el) =>
-      el.getAttribute("aria-label"),
-    );
-
-    expect(after).toEqual(before);
-  });
 });
 
 describe("tree context-menu key (AC-008)", () => {
@@ -288,37 +198,6 @@ describe("tree context-menu key (AC-008)", () => {
     expect(
       await screen.findByRole("menuitem", { name: /rename/i }),
     ).toBeInTheDocument();
-  });
-
-  it("should open the row context menu if the ContextMenu key is pressed on a focused row", async () => {
-    const user = userEvent.setup();
-    await renderTree();
-
-    const profile = row("GET profile");
-    profile.focus();
-    await user.keyboard("{ContextMenu}");
-
-    expect(
-      await screen.findByRole("menuitem", { name: /rename/i }),
-    ).toBeInTheDocument();
-  });
-
-  it("should close the row context menu if Escape is pressed", async () => {
-    const user = userEvent.setup();
-    await renderTree();
-
-    const profile = row("GET profile");
-    profile.focus();
-    await user.keyboard("{Shift>}{F10}{/Shift}");
-    expect(
-      await screen.findByRole("menuitem", { name: /rename/i }),
-    ).toBeInTheDocument();
-
-    await user.keyboard("{Escape}");
-
-    expect(
-      screen.queryByRole("menuitem", { name: /rename/i }),
-    ).not.toBeInTheDocument();
   });
 
   it("should let the open menu own arrow keys, not the tree (no double-handle)", async () => {

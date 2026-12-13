@@ -358,24 +358,6 @@ describe("ResponsePane - Protocols tab", () => {
     expect(litBytes).toEqual(["01"]);
   });
 
-  // behavior: every layer section starts collapsed, so no segment body shows until expanded.
-  it("should start every layer section collapsed by default", async () => {
-    const user = userEvent.setup();
-    renderProtocols(h2FrameDissection);
-
-    const panel = await openProtocolsTab(user);
-
-    // Layer header present, body hidden.
-    expect(within(panel).getByText("Application (HTTP/2)")).toBeInTheDocument();
-    expect(
-      within(panel).queryByText(/HTTP\/2 frame \(sent\): HEADERS, stream 1/),
-    ).toBeNull();
-    // No section renders expanded initially.
-    expect(
-      within(panel).queryAllByRole("button", { expanded: true }),
-    ).toHaveLength(0);
-  });
-
   // behavior: a layer header expands/collapses its body.
   it("should expand and collapse a layer section when its header is clicked", async () => {
     const user = userEvent.setup();

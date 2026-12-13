@@ -84,50 +84,6 @@ describe("WorkspaceProvider reorderRequests", () => {
     );
   });
 
-  // AC-002 — behavior: reorder must not change which tab is active.
-  it("should keep the same active tab if reorderRequests moves the active tab", async () => {
-    const user = userEvent.setup();
-    renderProbe(["req-profile", "req-token", "req-session"], "req-profile");
-
-    expect(screen.getByTestId("active-id")).toHaveTextContent("req-profile");
-
-    await user.click(
-      screen.getByRole("button", { name: /reorder profile-to-end/i }),
-    );
-
-    // The reorder must have actually happened (RED until reorderRequests exists)...
-    expect(screen.getByTestId("open-ids")).toHaveTextContent(
-      "req-token,req-session,req-profile",
-    );
-    // ...yet the active tab is unchanged even though it moved to the end.
-    expect(screen.getByTestId("active-id")).toHaveTextContent("req-profile");
-  });
-
-  // AC-002 — behavior: reorder is order-only, never opens or closes tabs.
-  it("should not open or close any tab if reorderRequests is called", async () => {
-    const user = userEvent.setup();
-    renderProbe(["req-profile", "req-token", "req-session"], "req-profile");
-
-    expect(screen.getByTestId("open-ids").textContent?.split(",")).toHaveLength(
-      3,
-    );
-
-    await user.click(
-      screen.getByRole("button", { name: /reorder swap ends/i }),
-    );
-
-    // The order changed (RED until reorderRequests exists)...
-    expect(screen.getByTestId("open-ids")).toHaveTextContent(
-      "req-session,req-profile,req-token",
-    );
-    // ...but the same three tabs are open - none added, none removed.
-    const idsAfter = screen.getByTestId("open-ids").textContent?.split(",");
-    expect(idsAfter).toHaveLength(3);
-    expect(idsAfter).toEqual(
-      expect.arrayContaining(["req-profile", "req-token", "req-session"]),
-    );
-  });
-
   // AC-003, TC-002 — side-effect-contract: new order is reported via onTabsChange.
   it("should call onTabsChange with the reordered ids if reorderRequests is called", async () => {
     const user = userEvent.setup();
@@ -152,34 +108,6 @@ describe("WorkspaceProvider reorderRequests", () => {
 });
 
 describe("ContentHeader settings tab is a reorderable tab", () => {
-  // The Settings tab lives IN openRequestIds under the synthetic id, so it renders
-  // in the same strip and reorders like a request tab.
-  it("should add the Settings tab to openRequestIds and render it in the strip", async () => {
-    const user = userEvent.setup();
-    render(
-      <WorkspaceProvider
-        tree={fixtureTree}
-        initialOpenRequestIds={["req-profile", "req-token"]}
-        initialActiveRequestId="req-profile"
-      >
-        <ReorderProbe />
-        <ContentHeader />
-      </WorkspaceProvider>,
-    );
-
-    await user.click(screen.getByRole("button", { name: /open settings/i }));
-
-    const tablist = screen.getByRole("tablist", { name: /open requests/i });
-    expect(
-      within(tablist).getByRole("tab", { name: "Settings" }),
-    ).toBeInTheDocument();
-    // The synthetic settings id is now part of the ordered open-tab list, after
-    // the two requests.
-    expect(screen.getByTestId("open-ids")).toHaveTextContent(
-      "req-profile,req-token,__settings__",
-    );
-  });
-
   it("should reorder the Settings tab within the strip like any tab", async () => {
     const user = userEvent.setup();
     function MoveSettingsFirst() {

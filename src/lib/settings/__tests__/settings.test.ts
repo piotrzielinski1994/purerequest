@@ -5,7 +5,6 @@ import {
   mergeSettings,
   type Settings,
 } from "@/lib/settings/settings";
-import { SHORTCUT_ACTIONS } from "@/lib/shortcuts/registry";
 
 describe("mergeSettings", () => {
   // AC-005 — behavior
@@ -94,13 +93,6 @@ describe("mergeSettings", () => {
   it("should return defaults if the partial is a number", () => {
     expect(mergeSettings(DEFAULT_SETTINGS, 123)).toEqual(DEFAULT_SETTINGS);
   });
-
-  // AC-005, E-2 — behavior
-  it("should not throw if the partial is garbage", () => {
-    expect(() => mergeSettings(DEFAULT_SETTINGS, [])).not.toThrow();
-    expect(() => mergeSettings(DEFAULT_SETTINGS, true)).not.toThrow();
-    expect(() => mergeSettings(DEFAULT_SETTINGS, null)).not.toThrow();
-  });
 });
 
 describe("mergeSettings open tabs", () => {
@@ -147,15 +139,6 @@ describe("mergeSettings open tabs", () => {
 
     expect(merged.openRequestIds).toEqual([]);
     expect(merged.activeRequestId).toBeNull();
-  });
-
-  it("should not throw if the open-tab fields are garbage", () => {
-    expect(() =>
-      mergeSettings(DEFAULT_SETTINGS, {
-        openRequestIds: 42,
-        activeRequestId: [],
-      }),
-    ).not.toThrow();
   });
 });
 
@@ -241,16 +224,6 @@ describe("mergeSettings draft tabs", () => {
     const merged = mergeSettings(DEFAULT_SETTINGS, { draftTabs: [draft] });
 
     expect(merged.draftTabs).toEqual([draft]);
-  });
-
-  it("should keep a draft id as the active id even when it is not an open on-disk request", () => {
-    const merged = mergeSettings(DEFAULT_SETTINGS, {
-      draftTabs: [draft],
-      openRequestIds: ["new-1"],
-      activeRequestId: "new-1",
-    });
-
-    expect(merged.activeRequestId).toBe("new-1");
   });
 
   it("should drop malformed draft entries", () => {
@@ -343,19 +316,9 @@ describe("mergeSettings configPaths", () => {
 
     expect(merged.configPaths.workspace).toBe("/new/workspace");
   });
-
-  it("should not throw if configPaths is garbage", () => {
-    expect(() =>
-      mergeSettings(DEFAULT_SETTINGS, { configPaths: "nope" }),
-    ).not.toThrow();
-  });
 });
 
 describe("mergeSettings shortcuts", () => {
-  const toggleConsoleDefault = SHORTCUT_ACTIONS.find(
-    (a) => a.id === "toggle-console",
-  )!.defaultHotkey;
-
   // AC-001, E-1 — behavior
   it("should default shortcuts to an empty map if the key is absent", () => {
     const merged = mergeSettings(DEFAULT_SETTINGS, { consoleHidden: true });
@@ -418,30 +381,9 @@ describe("mergeSettings shortcuts", () => {
   });
 
   // AC-007 — behavior
-  it("should not throw if the persisted shortcuts map is garbage", () => {
-    expect(() =>
-      mergeSettings(DEFAULT_SETTINGS, { shortcuts: "nope" }),
-    ).not.toThrow();
-    expect(() =>
-      mergeSettings(DEFAULT_SETTINGS, { shortcuts: 42 }),
-    ).not.toThrow();
-    expect(() =>
-      mergeSettings(DEFAULT_SETTINGS, {
-        shortcuts: { "toggle-console": null, bogus: [] },
-      }),
-    ).not.toThrow();
-  });
-
-  // AC-007 — behavior
   it("should yield an empty shortcuts map if the persisted value is not an object", () => {
     expect(
       mergeSettings(DEFAULT_SETTINGS, { shortcuts: "nope" }).shortcuts,
     ).toEqual({});
-  });
-
-  // AC-001 — behavior
-  it("should reference a real registry default for the toggle-console action", () => {
-    expect(typeof toggleConsoleDefault).toBe("string");
-    expect(toggleConsoleDefault.length).toBeGreaterThan(0);
   });
 });

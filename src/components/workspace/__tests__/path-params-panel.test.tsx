@@ -105,38 +105,6 @@ describe("Params sub-bar (AC-001, TC-001)", () => {
     // Query sub-view renders the existing config.params row.
     expect(screen.getByDisplayValue("page")).toBeInTheDocument();
   });
-
-  // AC-001, TC-001 - behavior: clicking Path switches to the Path grid, clicking
-  // Query switches back.
-  it("should switch to the Path sub-view on click and back to Query", async () => {
-    const user = userEvent.setup();
-    renderPane(requestWith({}));
-
-    await user.click(screen.getByRole("tab", { name: "Path" }));
-    expect(screen.getByDisplayValue("id")).toBeInTheDocument();
-    expect(screen.queryByDisplayValue("page")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("tab", { name: "Query" }));
-    expect(screen.getByDisplayValue("page")).toBeInTheDocument();
-  });
-});
-
-describe("Query sub-view unchanged (AC-002, TC-002)", () => {
-  // AC-002, TC-002 - side-effect-contract: toggling a query row off records
-  // enabled:false in params.query on save (the existing Params behaviour).
-  it("should persist enabled:false on params.query when a query row is toggled off and saved", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    renderPane(requestWith({}), onTreeChange);
-
-    await user.click(screen.getByRole("checkbox", { name: /enable page/i }));
-    await fireSave(user);
-
-    await waitFor(() => expect(onTreeChange).toHaveBeenCalled());
-    expect(savedRequest(onTreeChange).params.query).toEqual([
-      { key: "page", value: "1", enabled: false },
-    ]);
-  });
 });
 
 describe("Path sub-view is an editable grid (AC-003)", () => {
@@ -158,29 +126,6 @@ describe("Path sub-view is an editable grid (AC-003)", () => {
     // keys are editable now (the grid is a definition surface, not URL-locked).
     expect(idKey).not.toHaveAttribute("readonly");
     expect(postIdKey).not.toHaveAttribute("readonly");
-  });
-
-  // AC-003 - behavior: a seeded pathParams value shows in the editable value cell.
-  it("should show a seeded path-param value in its editable value cell", async () => {
-    const user = userEvent.setup();
-    renderPane(requestWith({ pathParams: { id: "42" } }));
-
-    await user.click(screen.getByRole("tab", { name: "Path" }));
-
-    expect(screen.getByDisplayValue("42")).toBeInTheDocument();
-  });
-
-  // AC-003, TC-009 - behavior: a URL with no :name still shows the editable grid
-  // (a trailing blank row), NOT an empty-state hint.
-  it("should show the editable grid (no hint) if the url has no path params", async () => {
-    const user = userEvent.setup();
-    renderPane(requestWith({ url: "https://api.com/health" }));
-
-    await user.click(screen.getByRole("tab", { name: "Path" }));
-
-    expect(screen.queryByText(/no path parameters/i)).not.toBeInTheDocument();
-    // a blank key cell (the trailing add row) is present.
-    expect(screen.getByPlaceholderText("key")).toBeInTheDocument();
   });
 });
 

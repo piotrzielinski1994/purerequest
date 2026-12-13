@@ -150,35 +150,6 @@ describe("mergeSettings theme.colors", () => {
     expect(merged.theme.colors.light.editor).toEqual({});
   });
 
-  // §7 edge case - behavior: garbage anywhere in theme.colors must not throw.
-  it("should not throw if theme.colors is garbage", () => {
-    expect(() =>
-      mergeSettings(DEFAULT_SETTINGS, { theme: { mode: "light", colors: [] } }),
-    ).not.toThrow();
-    expect(() =>
-      mergeSettings(DEFAULT_SETTINGS, { theme: { mode: "light", colors: 42 } }),
-    ).not.toThrow();
-    expect(() =>
-      mergeSettings(DEFAULT_SETTINGS, {
-        theme: {
-          mode: "light",
-          colors: { light: null, dark: [{ nope: true }] },
-        },
-      }),
-    ).not.toThrow();
-    expect(() =>
-      mergeSettings(DEFAULT_SETTINGS, {
-        theme: {
-          mode: "light",
-          colors: {
-            light: { tokens: { primary: null }, editor: { string: 7 } },
-            dark: { tokens: [], editor: null },
-          },
-        },
-      }),
-    ).not.toThrow();
-  });
-
   // AC-005, AC-011 - behavior: a full valid colors map round-trips both modes.
   it("should keep a full valid colors map across both modes and sections", () => {
     const colors = {

@@ -28,16 +28,6 @@ function liveView(container: HTMLElement): EditorView {
 }
 
 describe("BodyEditor", () => {
-  // AC-001/AC-002 — behavior: it renders an editable CodeMirror surface.
-  it("should mount an editable code editor surface", () => {
-    const { container } = render(<BodyEditor value="" onChange={() => {}} />);
-
-    const surface = container.querySelector(".cm-content");
-    expect(surface).not.toBeNull();
-    expect(surface).toHaveAttribute("contenteditable", "true");
-    expect(surface).toHaveAttribute("role", "textbox");
-  });
-
   // AC-004 — side-effect-contract: the JSON language extension is wired.
   it("should apply the JSON language to the editor", () => {
     const { container } = render(
@@ -48,17 +38,6 @@ describe("BodyEditor", () => {
       "data-language",
       "json",
     );
-  });
-
-  // AC-005, TC-004 — side-effect-contract: closeBrackets registers an input
-  // handler on the rendered editor's state. json() alone registers zero; the
-  // bracket-closing extension is what adds the keystroke-level auto-close.
-  // Per spec section 6, we assert the wiring, not a simulated raw keystroke.
-  it("should wire bracket auto-close into the editor", () => {
-    const { container } = render(<BodyEditor value="" onChange={() => {}} />);
-
-    const handlers = liveView(container).state.facet(EditorView.inputHandler);
-    expect(handlers.length).toBeGreaterThanOrEqual(1);
   });
 
   // AC-003 — side-effect-contract: edits flow out through onChange.

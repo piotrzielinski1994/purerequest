@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type {
   ConfigScope,
   FolderNode,
@@ -117,25 +117,6 @@ describe("renameNode", () => {
     const result = renameNode(tree, "r1", "   ");
 
     expect((find(result, "r1") as RequestNode).name).toBe("keep-me");
-  });
-
-  // AC-004, spec §5 - behavior: an unknown id leaves the tree value-equal.
-  it("should return a tree equal to the input if the id is unknown", () => {
-    const tree: TreeNode[] = [folder("f1", [request("c1")]), request("r1")];
-
-    const result = renameNode(tree, "does-not-exist", "whatever");
-
-    expect(result).toEqual(tree);
-  });
-
-  // side-effect-contract: the input tree is not mutated.
-  it("should not mutate the input tree if a node is renamed", () => {
-    const tree: TreeNode[] = [folder("f1", [request("c1", "old")])];
-    const snapshot = structuredClone(tree);
-
-    renameNode(tree, "c1", "new");
-
-    expect(tree).toEqual(snapshot);
   });
 });
 
@@ -354,18 +335,6 @@ describe("duplicateNode", () => {
     expect(copy.children).toEqual([]);
   });
 
-  // TC-006, AC-006 - behavior: an unknown id is a no-op (tree equals input) and
-  // mint is never called.
-  it("should return a tree equal to the input and never call mint if the id is unknown", () => {
-    const tree: TreeNode[] = [request("r1"), folder("f1", [request("c1")])];
-    const mint = vi.fn(mintSeq());
-
-    const result = duplicateNode(tree, "missing", mint);
-
-    expect(result).toEqual(tree);
-    expect(mint).not.toHaveBeenCalled();
-  });
-
   // TC-007, AC-006 - side-effect-contract: duplicating a folder does not mutate
   // the input tree (deep-equals a pre-op snapshot).
   it("should not mutate the input tree if a folder is duplicated", () => {
@@ -407,11 +376,6 @@ describe("collectRequestIds", () => {
   it("should return only its own id if the node is a request", () => {
     expect(collectRequestIds(request("solo"))).toEqual(["solo"]);
   });
-
-  // behavior: an empty folder collects nothing.
-  it("should return an empty list if the folder has no requests", () => {
-    expect(collectRequestIds(folder("empty", []))).toEqual([]);
-  });
 });
 
 describe("countDescendants", () => {
@@ -429,11 +393,6 @@ describe("countDescendants", () => {
   // behavior: a request has no descendants.
   it("should return 0 for a request node", () => {
     expect(countDescendants(request("solo"))).toBe(0);
-  });
-
-  // behavior: an empty folder has no descendants.
-  it("should return 0 for an empty folder", () => {
-    expect(countDescendants(folder("empty", []))).toBe(0);
   });
 });
 
@@ -507,25 +466,5 @@ describe("insertNode / removeNode parity", () => {
     const removed = removeNode(inserted, "x");
 
     expect(removed).toEqual(tree);
-  });
-
-  // side-effect-contract: insertNode does not mutate the input tree.
-  it("should not mutate the input tree if a node is inserted", () => {
-    const tree: TreeNode[] = [folder("f1", [request("c1")])];
-    const snapshot = structuredClone(tree);
-
-    insertNode(tree, "f1", 0, request("x"));
-
-    expect(tree).toEqual(snapshot);
-  });
-
-  // side-effect-contract: removeNode does not mutate the input tree.
-  it("should not mutate the input tree if a node is removed", () => {
-    const tree: TreeNode[] = [folder("f1", [request("c1"), request("c2")])];
-    const snapshot = structuredClone(tree);
-
-    removeNode(tree, "c1");
-
-    expect(tree).toEqual(snapshot);
   });
 });

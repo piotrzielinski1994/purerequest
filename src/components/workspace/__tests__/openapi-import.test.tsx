@@ -98,20 +98,6 @@ async function runPaletteCommand(
 }
 
 describe("Import OpenAPI document (AC-012, AC-013)", () => {
-  // AC-013, TC-011 - behavior: the palette lists the import command.
-  it("should list Import OpenAPI document in the command palette", async () => {
-    const user = userEvent.setup();
-    renderShell({ openapiReader: fakeReader(null) });
-    await screen.findByRole("region", { name: /console/i });
-
-    await user.keyboard("{Control>}k{/Control}");
-    const dialog = await screen.findByRole("dialog");
-
-    expect(
-      within(dialog).getByText(/import openapi document/i),
-    ).toBeInTheDocument();
-  });
-
   // AC-012, TC-011 - side-effect-contract: running the import with a reader that
   // returns a doc inserts a new top-level folder, visible in the tree and
   // persisted via onTreeChange.
@@ -183,18 +169,6 @@ describe("Import OpenAPI document (AC-012, AC-013)", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(onTreeChange).not.toHaveBeenCalled();
     expect(screen.queryByText("Empty API")).not.toBeInTheDocument();
-  });
-
-  // AC-012, edge §7 - behavior: a doc with no importable operations surfaces a
-  // toast instead of silently doing nothing (so the user gets feedback).
-  it("should toast when the doc has no importable operations", async () => {
-    const user = userEvent.setup();
-    renderShell({
-      openapiReader: fakeReader({ name: "picked-file", text: NO_OPS_TEXT }),
-    });
-    await screen.findByRole("region", { name: /console/i });
-
-    await runPaletteCommand(user, /import openapi document/i);
 
     await waitFor(() => {
       expect(

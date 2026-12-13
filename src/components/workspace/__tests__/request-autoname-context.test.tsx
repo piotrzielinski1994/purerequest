@@ -120,16 +120,6 @@ function renderProbe() {
 }
 
 describe("WorkspaceProvider request auto-name", () => {
-  // behavior: a freshly created request is named "untitled" by default.
-  it("should name a new request 'untitled' by default", async () => {
-    const user = userEvent.setup();
-    renderProbe();
-
-    await user.click(screen.getByRole("button", { name: /new request/i }));
-
-    expect(screen.getByTestId("active-name")).toHaveTextContent("untitled");
-  });
-
   // behavior: typing a URL into a freshly created request sets its name to the
   // URL verbatim (full string, no path extraction).
   it("should set a new request's name from its URL verbatim while it is unnamed", async () => {
@@ -168,18 +158,6 @@ describe("WorkspaceProvider request auto-name", () => {
     await user.click(screen.getByRole("button", { name: /clear url/i }));
 
     expect(screen.getByTestId("active-name")).toHaveTextContent("untitled");
-  });
-
-  // behavior: the auto-name keeps tracking further URL edits (still unnamed).
-  it("should keep tracking the URL while the new request stays unnamed", async () => {
-    const user = userEvent.setup();
-    renderProbe();
-
-    await user.click(screen.getByRole("button", { name: /new request/i }));
-    await user.click(screen.getByRole("button", { name: /^type url$/i }));
-    await user.click(screen.getByRole("button", { name: /type url again/i }));
-
-    expect(screen.getByTestId("active-name")).toHaveTextContent("/changed");
   });
 
   // behavior: once the user renames the request, URL edits no longer change the

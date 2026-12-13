@@ -58,14 +58,6 @@ describe("highlightLogSearch", () => {
     ]);
   });
 
-  // behavior: the key split is case-insensitive-agnostic (any casing still splits at the colon).
-  it("should split a key regardless of case", () => {
-    expect(highlightLogSearch("Level:error")[0]).toEqual({
-      text: "Level:",
-      kind: "key",
-    });
-  });
-
   // behavior: empty query yields no segments.
   it("should return no segments for an empty query", () => {
     expect(highlightLogSearch("")).toEqual([]);

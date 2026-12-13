@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   pureRefInner,
-  resolvePathTokenPreview,
   resolveTokenPreview,
   resolveWriteTarget,
 } from "@/components/workspace/url-token";
@@ -71,6 +70,8 @@ describe("resolveTokenPreview", () => {
 
     expect(preview?.value).toBe("https://api.example.com");
     expect(preview?.source).toContain("prod");
+
+    expect(preview?.kind).toBe("environment");
   });
 
   // behavior: switching the active env changes the previewed value
@@ -125,16 +126,6 @@ describe("resolveTokenPreview", () => {
     expect(preview?.kind).toBe("variable");
   });
 
-  it("should tag an env-sourced variable with kind 'environment'", () => {
-    const preview = resolveTokenPreview(
-      "baseUrl",
-      resolveConfig(tree, "req", { environment: "prod" }),
-      {},
-    );
-
-    expect(preview?.kind).toBe("environment");
-  });
-
   it("should tag a process.env token with kind 'dotenv'", () => {
     const preview = resolveTokenPreview(
       "process.env.TOKEN",
@@ -158,15 +149,6 @@ describe("resolveTokenPreview", () => {
 
     expect(
       resolveTokenPreview("process.env.NOPE", effective, { OTHER: "x" }),
-    ).toBeNull();
-  });
-
-  // behavior: a bare name is not read from processEnv (separate namespace)
-  it("should not resolve a bare name from processEnv", () => {
-    const effective = resolveConfig(tree, "req");
-
-    expect(
-      resolveTokenPreview("TOKEN", effective, { TOKEN: "abc" }),
     ).toBeNull();
   });
 });
@@ -227,6 +209,8 @@ describe("resolveTokenPreview - rawValue + write target", () => {
 
     expect(preview?.rawValue).toBe("abc123");
     expect(preview?.target).toEqual({ kind: "dotenv", key: "TOKEN" });
+
+    expect(preview?.writeTarget).toEqual(preview?.target);
   });
 });
 
@@ -414,33 +398,5 @@ describe("resolveWriteTarget (AC-002..006)", () => {
       scopeId: "root",
       name: "a",
     });
-  });
-});
-
-describe("resolveTokenPreview - writeTarget field (AC-007)", () => {
-  // TC-007, behavior: a directly-hovered process.env token has writeTarget ==
-  // target (no indirection to follow).
-  it("should set writeTarget equal to target for a directly-hovered process.env token", () => {
-    const preview = resolveTokenPreview(
-      "process.env.TOKEN",
-      resolveConfig(tree, "req"),
-      { TOKEN: "abc123" },
-    );
-
-    expect(preview?.writeTarget).toEqual({ kind: "dotenv", key: "TOKEN" });
-    expect(preview?.writeTarget).toEqual(preview?.target);
-  });
-
-  // TC-007, behavior: a path-param token has writeTarget === target (same target).
-  it("should set writeTarget to the same target for a path-param token", () => {
-    const preview = resolvePathTokenPreview(
-      "id",
-      "req",
-      { id: "42" },
-      resolveConfig(tree, "req"),
-      {},
-    );
-
-    expect(preview?.writeTarget).toBe(preview?.target);
   });
 });

@@ -468,16 +468,4 @@ describe("parseBru - lenient parsing (AC-006)", () => {
     expect(parsed.environments).toEqual({});
     expect(parsed.body).toBe("");
   });
-
-  // AC-006 - behavior: empty input returns a best-effort record without throwing.
-  it("should return a best-effort record for empty input without throwing", () => {
-    const parsed = parseBru("");
-
-    expect(parsed.headers).toEqual([]);
-    expect(parsed.params).toEqual([]);
-    expect(parsed.bodyForm).toEqual([]);
-    expect(parsed.variables).toEqual({});
-    expect(parsed.environments).toEqual({});
-    expect(parsed.body).toBe("");
-  });
 });

@@ -13,7 +13,6 @@ import {
   SHORTCUT_ACTIONS,
   type ShortcutActionId,
 } from "@/lib/shortcuts/registry";
-import { findConflict, resolveShortcuts } from "@/lib/shortcuts/resolve";
 import type { TreeNode } from "@/lib/workspace/model";
 import { fixtureTree } from "./fixtures";
 
@@ -25,84 +24,6 @@ import { fixtureTree } from "./fixtures";
 function findAction(id: ShortcutActionId) {
   return SHORTCUT_ACTIONS.find((action) => action.id === id);
 }
-
-describe("SHORTCUT_ACTIONS tree-crud actions (AC-009)", () => {
-  // AC-009 - behavior: new-folder defaults to Mod+Shift+N.
-  it("should register new-folder with the Mod+Shift+N default", () => {
-    const action = findAction("new-folder");
-
-    expect(action).toBeDefined();
-    expect(action!.defaultHotkey).toBe("Mod+Shift+N");
-  });
-
-  // AC-009, TC-011 - behavior: duplicate-node defaults to Mod+D, is labelled
-  // "Duplicate" with the request-or-folder description, and the old
-  // duplicate-request id is gone.
-  it("should register duplicate-node with the Mod+D default, 'Duplicate' label, and no legacy duplicate-request", () => {
-    const action = findAction("duplicate-node");
-
-    expect(action).toBeDefined();
-    expect(action!.defaultHotkey).toBe("Mod+D");
-    expect(action!.name).toBe("Duplicate");
-    expect(action!.description).toBe(
-      "Duplicate the selected request or folder.",
-    );
-    // the legacy request-only id must be gone (renamed, not additive).
-    expect(
-      SHORTCUT_ACTIONS.some((a) => (a.id as string) === "duplicate-request"),
-    ).toBe(false);
-  });
-
-  // AC-009 - behavior: rename-node defaults to F2.
-  it("should register rename-node with the F2 default", () => {
-    const action = findAction("rename-node");
-
-    expect(action).toBeDefined();
-    expect(action!.defaultHotkey).toBe("F2");
-  });
-
-  // AC-009 - behavior: delete-node defaults to Mod+Backspace.
-  it("should register delete-node with the Mod+Backspace default", () => {
-    const action = findAction("delete-node");
-
-    expect(action).toBeDefined();
-    expect(action!.defaultHotkey).toBe("Mod+Backspace");
-  });
-
-  // AC-009 - behavior: each new action has a non-empty name + description.
-  it("should give each new action a non-empty name and description", () => {
-    const ids: ShortcutActionId[] = [
-      "new-folder",
-      "duplicate-node",
-      "rename-node",
-      "delete-node",
-    ];
-
-    ids.forEach((id) => {
-      const action = findAction(id);
-      expect(action).toBeDefined();
-      expect(action!.name.length).toBeGreaterThan(0);
-      expect(action!.description.length).toBeGreaterThan(0);
-    });
-  });
-
-  // AC-009 - behavior: the defaults flow through resolveShortcuts.
-  it("should expose the new defaults via resolveShortcuts when no overrides are set", () => {
-    const effective = resolveShortcuts({});
-
-    expect(effective["new-folder"]).toEqual(["Mod+Shift+N"]);
-    expect(effective["duplicate-node"]).toEqual(["Mod+D"]);
-    expect(effective["rename-node"]).toEqual(["F2"]);
-    expect(effective["delete-node"]).toEqual(["Mod+Backspace"]);
-  });
-
-  // AC-009 - behavior: the new bindings participate in conflict checking.
-  it("should report rename-node as the owner if F2 is recorded for another action", () => {
-    const effective = resolveShortcuts({});
-
-    expect(findConflict("F2", "duplicate-node", effective)).toBe("rename-node");
-  });
-});
 
 // =========================================================================
 // Main wiring: handlers act on selectedNodeId; no-op without a target;

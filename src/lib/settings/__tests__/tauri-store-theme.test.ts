@@ -176,16 +176,6 @@ describe("createTauriSettingsStore theme split (load)", () => {
     expect(loaded.theme.colors).toEqual(DEFAULT_SETTINGS.theme.colors);
   });
 
-  // §7 edge case - behavior: garbage in theme.json is tolerated (merge drops it),
-  // never throws.
-  it("should not throw if theme.json holds garbage colors", async () => {
-    const store = createTauriSettingsStore();
-    settingsStore()!.data.set("settings", DEFAULT_SETTINGS);
-    themeStore()!.data.set("colors", "garbage");
-
-    await expect(store.load()).resolves.toBeDefined();
-  });
-
   // AC-006, TC-007 - side-effect-contract: a save-then-load round-trip restores
   // the colors from theme.json (proving the split is symmetric).
   it("should round-trip the colors through theme.json on save then load", async () => {

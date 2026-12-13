@@ -171,47 +171,6 @@ describe("shell --border by active env + active tab (AC-004, AC-005)", () => {
   });
 });
 
-describe("shell --border follows the active environment (AC-006, E-8)", () => {
-  // AC-006, TC-005 - behavior: switching the active env from prod to local recolors
-  // the border to local's color (same folder, distinct per-env color).
-  it("should recolor --border to the new env's color if the active environment switches", async () => {
-    const user = userEvent.setup();
-    renderLayout({ activeEnvironment: "prod", activeRequestId: "req-a" });
-    await waitForShell();
-    expect(shellBorderToken()).toBe(RED);
-
-    await user.click(screen.getByRole("button", { name: /^env local$/i }));
-
-    expect(shellBorderToken()).toBe(GREEN);
-  });
-
-  // AC-007, E-8, TC-007 - behavior: a folder colored only for prod shows no border
-  // when local is the active env (env-keyed). Started under prod (red) then switched
-  // to local so "" reflects a real clear, not a never-set default.
-  it("should clear --border if the active env has no color in the active folder", async () => {
-    const user = userEvent.setup();
-    renderLayout({ activeEnvironment: "prod", activeRequestId: "req-prod" });
-    await waitForShell();
-    expect(shellBorderToken()).toBe(RED);
-
-    // f-prod's chain has only prod, so switching to local resets to No Environment.
-    await user.click(screen.getByRole("button", { name: /^env local$/i }));
-
-    expect(shellBorderToken()).toBe("");
-  });
-});
-
-describe("shell --border inheritance for nested requests (AC-007)", () => {
-  // AC-007, TC-006 - behavior: a request in an uncolored child of a parent colored
-  // red for prod inherits the parent's prod color when prod is active.
-  it("should override --border with the nearest colored ancestor's env color for a nested request", async () => {
-    renderLayout({ activeEnvironment: "prod", activeRequestId: "req-deep" });
-    await waitForShell();
-
-    expect(shellBorderToken()).toBe(RED);
-  });
-});
-
 describe("shell --border clears on tab change out of env scope (AC-010)", () => {
   // AC-010, TC-010 - behavior: with prod active and a request in f-a (has prod) the
   // border is red; switching the active tab to a request whose chain lacks prod

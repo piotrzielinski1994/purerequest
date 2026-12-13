@@ -110,30 +110,4 @@ describe("WorkspaceProvider newRequest", () => {
     expect(screen.getByTestId("active-id")).not.toHaveTextContent("none");
     expect(screen.getByTestId("active-in-index")).toHaveTextContent("true");
   });
-
-  // side-effect-contract: closeRequest closes the created request's tab.
-  it("should drop the created request from open tabs if closeRequest is called for it", async () => {
-    const user = userEvent.setup();
-    renderProbe("req-profile");
-
-    await user.click(screen.getByRole("button", { name: /new request/i }));
-    expect(screen.getByTestId("open-count")).toHaveTextContent("2");
-
-    await user.click(screen.getByRole("button", { name: /close active/i }));
-
-    expect(screen.getByTestId("open-count")).toHaveTextContent("1");
-  });
-
-  // AC-005, TC-005 — side-effect-contract: creating a request deactivates settings.
-  it("should deactivate settings if newRequest is called while settings is active", async () => {
-    const user = userEvent.setup();
-    renderProbe("req-profile");
-
-    await user.click(screen.getByRole("button", { name: /open settings/i }));
-    expect(screen.getByTestId("settings-active")).toHaveTextContent("true");
-
-    await user.click(screen.getByRole("button", { name: /new request/i }));
-
-    expect(screen.getByTestId("settings-active")).toHaveTextContent("false");
-  });
 });

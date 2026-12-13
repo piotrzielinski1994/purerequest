@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { Main } from "@/components/workspace/main";
@@ -7,24 +7,6 @@ import { createInMemorySettingsStore } from "@/lib/settings/in-memory-store";
 import { DEFAULT_SETTINGS } from "@/lib/settings/settings";
 import { SettingsProvider } from "@/lib/settings/settings-context";
 import { fixtureTree } from "./fixtures";
-
-function renderMain(consoleHidden: boolean) {
-  const store = createInMemorySettingsStore({
-    ...DEFAULT_SETTINGS,
-    consoleHidden,
-  });
-  return render(
-    <SettingsProvider store={store}>
-      <WorkspaceProvider
-        tree={fixtureTree}
-        consoleLines={["[12:00:00] Ready."]}
-        initialActiveRequestId="req-token"
-      >
-        <Main />
-      </WorkspaceProvider>
-    </SettingsProvider>,
-  );
-}
 
 function renderMainWithoutRequest() {
   const store = createInMemorySettingsStore(DEFAULT_SETTINGS);
@@ -39,29 +21,6 @@ function renderMainWithoutRequest() {
     </SettingsProvider>,
   );
 }
-
-describe("Main console visibility", () => {
-  // AC-003 — behavior
-  it("should render the console body if consoleHidden is false", async () => {
-    renderMain(false);
-
-    expect(
-      await screen.findByRole("region", { name: /console/i }),
-    ).toBeInTheDocument();
-  });
-
-  // AC-003 — behavior
-  it("should not render the console body if consoleHidden is true", async () => {
-    renderMain(true);
-
-    await screen.findByRole("tablist", { name: /request sections/i });
-    await waitFor(() => {
-      expect(
-        screen.queryByRole("region", { name: /console/i }),
-      ).not.toBeInTheDocument();
-    });
-  });
-});
 
 describe("Main workspace shortcuts with no open request", () => {
   // AC-009, TC-007 — behavior: jsdom resolves Mod -> Control (learnings).

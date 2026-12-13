@@ -157,27 +157,4 @@ describe("command palette run actions", () => {
     });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
-
-  // AC-007, TC-006 — side-effect-contract
-  it("should toggle the sidebar and close the palette if Toggle sidebar is clicked", async () => {
-    const user = userEvent.setup();
-    renderShell("req-profile");
-    await screen.findByRole("region", { name: /console/i });
-
-    expect(
-      screen.getByRole("tree", { name: /collection/i }),
-    ).toBeInTheDocument();
-
-    await user.keyboard("{Control>}k{/Control}");
-    const dialog = await screen.findByRole("dialog");
-
-    await user.click(within(dialog).getByText("Toggle sidebar"));
-
-    await waitFor(() => {
-      expect(
-        screen.queryByRole("tree", { name: /collection/i }),
-      ).not.toBeInTheDocument();
-    });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
 });

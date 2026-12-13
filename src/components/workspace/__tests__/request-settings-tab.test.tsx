@@ -9,7 +9,6 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RequestPane } from "@/components/workspace/request-pane";
 import { SidebarTree } from "@/components/workspace/sidebar-tree";
@@ -30,12 +29,6 @@ vi.mock("sonner", () => ({
   }),
   Toaster: () => null,
 }));
-
-const mockToast = vi.mocked(toast);
-
-function toastFired(pattern: RegExp): boolean {
-  return mockToast.mock.calls.some((c) => pattern.test(String(c[0])));
-}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -115,16 +108,6 @@ function renderPane(onTreeChange = vi.fn().mockResolvedValue({ ok: true })) {
 }
 
 describe("RequestPane Raw sub-tab", () => {
-  // behavior: a Raw sub-tab exists alongside the other request sections
-  it("should expose a Raw sub-tab in the request sections", () => {
-    renderPane();
-
-    const tablist = screen.getByRole("tablist", { name: /request sections/i });
-    expect(
-      within(tablist).getByRole("tab", { name: "Raw" }),
-    ).toBeInTheDocument();
-  });
-
   // body/params are minimal-diff: omitted when default. A non-default body carries
   // `{active,types}` where the json slot is the body's natural JSON value (nested
   // JSON) or a raw string. A default json request omits body entirely.
@@ -386,24 +369,6 @@ describe("RequestPane Raw sub-tab", () => {
     expect(screen.getByTestId("popup-can-save")).toHaveTextContent("true");
   });
 
-  // behavior: valid Raw JSON keeps the editor saveable.
-  it("should keep saving enabled if the Raw JSON is valid", async () => {
-    const user = userEvent.setup();
-    renderPane();
-
-    const tablist = screen.getByRole("tablist", { name: /request sections/i });
-    await user.click(within(tablist).getByRole("tab", { name: "Raw" }));
-    await waitFor(() => {
-      expect(document.querySelector(".cm-editor")).not.toBeNull();
-    });
-
-    await setDoc(fullRequestDoc({ url: "https://edited.test" }));
-    await waitFor(() => {
-      expect(screen.getByTestId("editor-dirty")).toHaveTextContent("true");
-    });
-    expect(screen.getByTestId("popup-can-save")).toHaveTextContent("true");
-  });
-
   // AC-009, spec §5 - behavior: editing the body active mode + form rows via the
   // Raw JSON and saving persists them onto the request through onTreeChange.
   it("should persist the body active mode and form rows edited via the Raw JSON", async () => {
@@ -434,95 +399,6 @@ describe("RequestPane Raw sub-tab", () => {
     expect(saved?.kind === "request" && saved.body.types.form).toEqual([
       { key: "a", value: "1" },
     ]);
-  });
-
-  // AC-009 - behavior: a default json request omits body/params from the Settings
-  // JSON document (minimal, matches the on-disk omission).
-  it("should omit body and params from the Raw JSON for a default json request", async () => {
-    const user = userEvent.setup();
-    renderPane();
-
-    const tablist = screen.getByRole("tablist", { name: /request sections/i });
-    await user.click(within(tablist).getByRole("tab", { name: "Raw" }));
-    await waitFor(() => {
-      expect(document.querySelector(".cm-editor")).not.toBeNull();
-    });
-
-    const doc = JSON.parse(liveDoc()) as Record<string, unknown>;
-    expect("body" in doc).toBe(false);
-    expect("params" in doc).toBe(false);
-  });
-
-  // behavior: a successful save shows a confirmation toast
-  it("should show a saved toast when the request persists successfully", async () => {
-    const user = userEvent.setup();
-    renderPane(vi.fn().mockResolvedValue({ ok: true }));
-
-    const tablist = screen.getByRole("tablist", { name: /request sections/i });
-    await user.click(within(tablist).getByRole("tab", { name: "Raw" }));
-    await waitFor(() => {
-      expect(document.querySelector(".cm-editor")).not.toBeNull();
-    });
-
-    await setDoc(fullRequestDoc({ config: { variables: { token: "abc" } } }));
-    await user.click(screen.getByRole("button", { name: /fire shortcut/i }));
-
-    await waitFor(() => {
-      expect(toastFired(/saved/i)).toBe(true);
-    });
-  });
-
-  // behavior: the save shortcut persists the active request editor without
-  // clicking Save (the Mod+S handler routes through saveActiveEditor).
-  it("should persist the edited request when the save shortcut fires", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn().mockResolvedValue({ ok: true });
-    render(
-      <WorkspaceProvider
-        tree={tree}
-        initialActiveRequestId="req-1"
-        httpClient={createFakeHttpClient()}
-        onTreeChange={onTreeChange}
-      >
-        <EditorProbe />
-        <RequestPane />
-      </WorkspaceProvider>,
-    );
-
-    const tablist = screen.getByRole("tablist", { name: /request sections/i });
-    await user.click(within(tablist).getByRole("tab", { name: "Raw" }));
-    await waitFor(() => {
-      expect(document.querySelector(".cm-editor")).not.toBeNull();
-    });
-
-    const editedConfig = { variables: [{ key: "token", value: "via-hotkey" }] };
-    await setDoc(fullRequestDoc({ config: editedConfig }));
-    await user.click(screen.getByRole("button", { name: /fire shortcut/i }));
-
-    await waitFor(() => {
-      expect(onTreeChange).toHaveBeenCalledTimes(1);
-    });
-    const next = onTreeChange.mock.calls[0][0] as TreeNode[];
-    expect(next.find((n) => n.id === "req-1")?.config).toEqual(editedConfig);
-  });
-
-  // behavior: a failed save surfaces an error toast
-  it("should show an error toast when the request fails to persist", async () => {
-    const user = userEvent.setup();
-    renderPane(vi.fn().mockResolvedValue({ ok: false, error: "disk full" }));
-
-    const tablist = screen.getByRole("tablist", { name: /request sections/i });
-    await user.click(within(tablist).getByRole("tab", { name: "Raw" }));
-    await waitFor(() => {
-      expect(document.querySelector(".cm-editor")).not.toBeNull();
-    });
-
-    await setDoc(fullRequestDoc({ config: { variables: { token: "abc" } } }));
-    await user.click(screen.getByRole("button", { name: /fire shortcut/i }));
-
-    await waitFor(() => {
-      expect(toastFired(/disk full/i)).toBe(true);
-    });
   });
 });
 

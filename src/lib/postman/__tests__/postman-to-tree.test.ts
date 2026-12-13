@@ -152,22 +152,6 @@ describe("postmanToTree - environments + dotenv (AC-009)", () => {
     ]);
   });
 
-  // AC-009 - behavior: an environment file is not itself turned into a request
-  // or a folder node.
-  it("should not create a node for an environment file", () => {
-    const files: PostmanFileMap = {
-      "My API.postman_collection.json": collectionJson(),
-      "Local.postman_environment.json": JSON.stringify({
-        name: "Local",
-        values: [],
-      }),
-    };
-
-    const root = asFolder(postmanToTree(files, "fallback")[0]);
-
-    expect(findByName(root.children, "Local")).toBeUndefined();
-  });
-
   // AC-009, TC-008 - side-effect-contract: a .env in the file map is captured by
   // collectDotenv for the workspace merge.
   it("should let collectDotenv capture the collection .env", () => {

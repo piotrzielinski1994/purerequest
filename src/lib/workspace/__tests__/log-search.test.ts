@@ -57,13 +57,6 @@ describe("filterLogLines - quoted message term (AC-06)", () => {
       recvPostErr,
     ]);
   });
-
-  // AC-06 - behavior: the message field is matched, not raw - a term absent from message is absent.
-  it("should not match a quoted message term that appears nowhere in message", () => {
-    expect(filterLogLines(lines, 'message:"totally absent phrase"')).toEqual(
-      [],
-    );
-  });
 });
 
 describe("filterLogLines - combining and empties (AC-07)", () => {

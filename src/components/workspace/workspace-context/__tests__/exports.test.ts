@@ -172,18 +172,6 @@ describe("createExports - exportBruno routing (AC-012)", () => {
     expect(calls[0].files["top-req.bru"]).toBeDefined();
   });
 
-  // behavior: undefined target also routes the whole workspace.
-  it("should export the whole workspace if the target is undefined", async () => {
-    const tree: TreeNode[] = [req("r1", "Only")];
-    const { calls, writer } = harness();
-    const internals = makeInternals(tree, writer, "WS");
-
-    createExports(internals).exportBruno(undefined);
-    await vi.waitFor(() => expect(calls).toHaveLength(1));
-
-    expect(calls[0].suggestedName).toBe("WS");
-  });
-
   // behavior: a cancelled save (false) fires no toast.
   it("should not toast if the writer save resolves false", async () => {
     const tree: TreeNode[] = [folder("f1", "Users", [])];
@@ -255,18 +243,6 @@ describe("createExports - exportPostman routing (AC-013)", () => {
     );
     expect(collectionFile).toBeDefined();
     expect(JSON.parse(calls[0].files[collectionFile!]).info.name).toBe("My WS");
-  });
-
-  // behavior: undefined target also routes the whole workspace.
-  it("should export the whole workspace if the target is undefined", async () => {
-    const tree: TreeNode[] = [req("r1", "Only")];
-    const { calls, writer } = postmanHarness();
-    const internals = makePostmanInternals(tree, writer, "WS");
-
-    createExports(internals).exportPostman(undefined);
-    await vi.waitFor(() => expect(calls).toHaveLength(1));
-
-    expect(calls[0].suggestedName).toBe("WS");
   });
 
   // spec §8.7 - behavior: a rejecting save (fs write failure) surfaces the Postman

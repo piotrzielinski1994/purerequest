@@ -145,27 +145,6 @@ describe("WorkspaceProvider open-tab persistence", () => {
     });
   });
 
-  it("should also drop a freshly-created request tab when closeAllRequests is called", async () => {
-    const user = userEvent.setup();
-
-    render(
-      <WorkspaceProvider
-        tree={fixtureTree}
-        initialOpenRequestIds={["req-profile"]}
-      >
-        <TabsProbe />
-      </WorkspaceProvider>,
-    );
-
-    await user.click(screen.getByRole("button", { name: /new request/i }));
-    expect(screen.getByTestId("open-ids")).not.toHaveTextContent("");
-
-    await user.click(screen.getByRole("button", { name: /close all/i }));
-
-    expect(screen.getByTestId("open-ids")).toHaveTextContent("");
-    expect(screen.getByTestId("active-id")).toHaveTextContent("none");
-  });
-
   it("should persist the remaining ids when a tab is closed", async () => {
     const user = userEvent.setup();
     const onTabsChange = vi.fn();

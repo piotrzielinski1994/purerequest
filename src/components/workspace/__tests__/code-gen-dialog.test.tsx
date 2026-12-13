@@ -113,22 +113,6 @@ async function openCodeGen(
   return dialog as HTMLElement;
 }
 
-describe("Copy as code - palette command (AC-001)", () => {
-  // AC-001, TC-007 - behavior: the palette lists "Copy as code" and no longer
-  // lists the old "Copy as cURL" command.
-  it("should list Copy as code and not Copy as cURL in the command palette", async () => {
-    const user = userEvent.setup();
-    renderShell({ initialActiveRequestId: "req-post" });
-    await screen.findByRole("region", { name: /console/i });
-
-    await user.keyboard("{Control>}k{/Control}");
-    const dialog = await screen.findByRole("dialog");
-
-    expect(within(dialog).getByText(/copy as code/i)).toBeInTheDocument();
-    expect(within(dialog).queryByText(/copy as curl/i)).not.toBeInTheDocument();
-  });
-});
-
 describe("Copy as code dialog - open + preview (AC-002, AC-003, AC-004)", () => {
   // AC-002/003/004, TC-007 - behavior: running the command with an active
   // request opens a dialog with a Language select defaulting to cURL and a

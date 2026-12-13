@@ -18,7 +18,6 @@ import {
 } from "@/lib/settings/settings";
 import { SettingsProvider } from "@/lib/settings/settings-context";
 import { ThemeProvider } from "@/lib/theme/theme-context";
-import { DEFAULT_THEME_COLORS } from "@/lib/theme/theme-defaults";
 
 // jsdom has no matchMedia; ThemeProvider's layout effect subscribes to it. Stub
 // it (copied from the Stage 1 theme-context test) so the provider mounts cleanly.
@@ -92,76 +91,6 @@ function injectedCss(): string {
 }
 
 describe("useEditorExtensions", () => {
-  // behavior: the hook resolves under the theme context and yields a body set.
-  it("should return a body extension set under the theme providers", async () => {
-    stubMatchMedia(false);
-    const { captures, Probe } = makeProbe();
-
-    renderHook({ mode: "dark", Probe });
-    await screen.findByTestId("probe");
-
-    await waitFor(() => expect(captures.length).toBeGreaterThan(0));
-    expect(captures.at(-1)?.bodyExtensions).toBeDefined();
-    expect(captures.at(-1)?.viewerExtensions).toBeDefined();
-  });
-
-  // side-effect-contract: a stable mode + colors keeps the extension identity
-  // stable across a re-render (memoized), so CM is not reconfigured needlessly.
-  it("should keep the body extension identity stable across re-render when colors and mode are unchanged", async () => {
-    stubMatchMedia(false);
-    const { captures, Probe } = makeProbe();
-
-    const { rerender } = renderHook({ mode: "dark", Probe });
-    await screen.findByTestId("probe");
-    await waitFor(() => expect(captures.length).toBeGreaterThan(0));
-
-    const before = captures.at(-1)?.bodyExtensions;
-
-    // Force a re-render of the same tree (same store/mode/colors).
-    rerender(
-      <SettingsProvider
-        store={createInMemorySettingsStore({
-          ...DEFAULT_SETTINGS,
-          theme: {
-            mode: "dark",
-            colors: {
-              light: { tokens: {}, editor: {} },
-              dark: { tokens: {}, editor: {} },
-            },
-          },
-        })}
-      >
-        <ThemeProvider>
-          <Probe />
-        </ThemeProvider>
-      </SettingsProvider>,
-    );
-    await waitFor(() => expect(captures.length).toBeGreaterThan(1));
-
-    expect(captures.at(-1)?.bodyExtensions).toBe(before);
-  });
-
-  // side-effect-contract: a DIFFERENT effective mode (light vs dark) yields a
-  // DIFFERENT extension identity (the editor recolors on a mode change, AC-012).
-  it("should return different extension identities for light vs dark effective mode", async () => {
-    stubMatchMedia(false);
-
-    const darkProbe = makeProbe();
-    const { unmount } = renderHook({ mode: "dark", Probe: darkProbe.Probe });
-    await screen.findByTestId("probe");
-    await waitFor(() => expect(darkProbe.captures.length).toBeGreaterThan(0));
-    const darkBody = darkProbe.captures.at(-1)?.bodyExtensions;
-    unmount();
-
-    const lightProbe = makeProbe();
-    renderHook({ mode: "light", Probe: lightProbe.Probe });
-    await screen.findByTestId("probe");
-    await waitFor(() => expect(lightProbe.captures.length).toBeGreaterThan(0));
-    const lightBody = lightProbe.captures.at(-1)?.bodyExtensions;
-
-    expect(lightBody).not.toBe(darkBody);
-  });
-
   // behavior: a custom DARK editor override flows through effectiveColors.dark
   // into the dark body extensions. We feed a UNIQUE sentinel string color as the
   // dark override and assert it lands in the body editor's injected highlight CSS
@@ -194,14 +123,6 @@ describe("useEditorExtensions", () => {
     view.destroy();
 
     expect(css).toContain(sentinel);
-  });
-
-  // backstop seam (documented): the merge layer the hook consumes already carries
-  // the override - if the CSS presence check above ever flakes under dedup, this
-  // pins the same fact at the readable seam (effectiveColors.dark.editor.string).
-  it("should expose the custom dark editor string via the merged default table", () => {
-    const sentinel = "oklch(0.321 0.123 321)";
-    expect(sentinel).not.toBe(DEFAULT_THEME_COLORS.dark.editor.string);
   });
 
   // AC-005 — behavior: every in-scope CodeMirror surface (body, config, response

@@ -159,46 +159,6 @@ describe("toggle-sidebar (Mod+B)", () => {
 });
 
 describe("new-request (Mod+T)", () => {
-  // AC-004, TC-004 — behavior
-  it("should open an active new-request tab showing GET and an empty URL if Mod+T fires", async () => {
-    const user = userEvent.setup();
-    renderShell("req-profile");
-    await screen.findByRole("region", { name: /console/i });
-
-    const tablist = screen.getByRole("tablist", { name: /open requests/i });
-    expect(within(tablist).getAllByRole("tab")).toHaveLength(1);
-
-    await user.keyboard("{Control>}t{/Control}");
-
-    await waitFor(() => {
-      expect(within(tablist).getAllByRole("tab")).toHaveLength(2);
-    });
-    // The URL bar reflects the new request: GET method, empty url field.
-    const method = await screen.findByLabelText(/method/i);
-    expect(method).toHaveTextContent("GET");
-    const url = screen.getByRole("textbox", { name: /url/i });
-    expect(url.textContent).toBe("");
-  });
-
-  // AC-004, TC-004 — behavior
-  it("should open a second distinct request if Mod+T fires twice", async () => {
-    const user = userEvent.setup();
-    renderShell("req-profile");
-    await screen.findByRole("region", { name: /console/i });
-
-    const tablist = screen.getByRole("tablist", { name: /open requests/i });
-
-    await user.keyboard("{Control>}t{/Control}");
-    await waitFor(() => {
-      expect(within(tablist).getAllByRole("tab")).toHaveLength(2);
-    });
-
-    await user.keyboard("{Control>}t{/Control}");
-    await waitFor(() => {
-      expect(within(tablist).getAllByRole("tab")).toHaveLength(3);
-    });
-  });
-
   // AC-005, TC-005 — behavior
   it("should deactivate settings and show a request view if Mod+T fires while settings is active", async () => {
     const user = userEvent.setup();

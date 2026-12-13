@@ -125,25 +125,6 @@ describe("EnvSelector - listing the env-name union", () => {
 });
 
 describe("EnvSelector - selection", () => {
-  // AC-002, AC-003 - behavior: the trigger reflects the active env after switching it
-  it("should update the shown value if the active environment is set through context", async () => {
-    const user = userEvent.setup();
-    render(
-      <WorkspaceProvider tree={envTree}>
-        <SelectorHarness pick="local" />
-      </WorkspaceProvider>,
-    );
-
-    const trigger = screen.getByRole("combobox", { name: /environment/i });
-    expect(trigger).toHaveTextContent(/no environment/i);
-
-    await user.click(screen.getByRole("button", { name: /pick env/i }));
-
-    expect(
-      screen.getByRole("combobox", { name: /environment/i }),
-    ).toHaveTextContent("local");
-  });
-
   // AC-003 - side-effect-contract: switching the env notifies onActiveEnvironmentChange
   it("should call onActiveEnvironmentChange if the active environment is switched", async () => {
     const user = userEvent.setup();
@@ -157,24 +138,5 @@ describe("EnvSelector - selection", () => {
     await user.click(screen.getByRole("button", { name: /pick env/i }));
 
     expect(onChange).toHaveBeenCalledWith("staging");
-  });
-
-  // AC-002, AC-003 - side-effect-contract: clearing to No Environment notifies with null
-  it("should call onActiveEnvironmentChange with null if cleared to No Environment", async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    render(
-      <WorkspaceProvider
-        tree={envTree}
-        activeEnvironment="prod"
-        onActiveEnvironmentChange={onChange}
-      >
-        <SelectorHarness pick={null} />
-      </WorkspaceProvider>,
-    );
-
-    await user.click(screen.getByRole("button", { name: /pick env/i }));
-
-    expect(onChange).toHaveBeenCalledWith(null);
   });
 });

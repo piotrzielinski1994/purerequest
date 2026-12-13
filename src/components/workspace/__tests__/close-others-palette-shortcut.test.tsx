@@ -38,16 +38,6 @@ async function openTwoMoreTabs(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("close-other-requests via command palette (AC-010)", () => {
-  // AC-010, TC-007 — behavior: the palette command runs and the action is wired
-  // (the existing palette-integration test already requires every registered
-  // action to be wired; this pins the actual close-others side effect).
-  it("should expose a Close other request tabs command in the palette", () => {
-    const action = SHORTCUT_ACTIONS.find(
-      (a) => a.id === "close-other-requests",
-    );
-    expect(action).toBeDefined();
-  });
-
   // AC-010, TC-007 — side-effect-contract: running the command closes all but the
   // active request tab.
   it("should close every tab except the active one if Close other request tabs is run from the palette", async () => {

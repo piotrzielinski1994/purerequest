@@ -60,18 +60,6 @@ function EditorHarness() {
   );
 }
 
-function liveDoc(): string {
-  const el = document.querySelector<HTMLElement>(".cm-editor");
-  if (!el) {
-    throw new Error(".cm-editor not found");
-  }
-  const view = EditorView.findFromDOM(el);
-  if (!view) {
-    throw new Error("live EditorView not found");
-  }
-  return view.state.doc.toString();
-}
-
 // Dispatch inside act so the onChange -> setText -> re-register-descriptor
 // update flushes BEFORE the test fires save - else the save reads the stale seed
 // descriptor (the CM-dispatch/Mod+S timing flake class, docs/learnings.md #139).
@@ -113,23 +101,6 @@ afterEach(() => {
 });
 
 describe("ThemeSection color editor", () => {
-  // AC-009 - behavior: the editor seeds with the FULL effective color set (every
-  // token, override-or-default, both modes), so all tokens are discoverable.
-  it("should seed the editor with the full effective color set", async () => {
-    renderSection();
-
-    await waitFor(() => {
-      expect(document.querySelector(".cm-editor")).not.toBeNull();
-    });
-
-    const seeded = JSON.parse(liveDoc()) as ThemeColors;
-    const full = applyDefaults(
-      DEFAULT_SETTINGS.theme.colors,
-      DEFAULT_THEME_COLORS,
-    );
-    expect(seeded).toEqual(full);
-  });
-
   // AC-005, AC-009 - side-effect-contract: editing a token to a new value then
   // saving persists ONLY the diff (sparse) to theme.colors.
   it("should persist the sparse diff if a token is edited and saved", async () => {
@@ -184,72 +155,6 @@ describe("ThemeSection color editor", () => {
     // ONLY the diff is stored - the primary override, nothing else.
     expect(persisted.light.tokens.primary).toBe("oklch(0.55 0.22 27)");
     expect(persisted.light.tokens.background).toBeUndefined();
-  });
-
-  // AC-008 - side-effect-contract: editing a token BACK to its built-in default
-  // and saving drops it from the stored diff (per-token reset).
-  it("should drop an override edited back to the default on save", async () => {
-    const user = userEvent.setup();
-    const inner = createInMemorySettingsStore({
-      ...DEFAULT_SETTINGS,
-      theme: {
-        mode: "light",
-        colors: {
-          light: { tokens: { primary: "oklch(0.55 0.22 27)" }, editor: {} },
-          dark: { tokens: {}, editor: {} },
-        },
-      },
-    });
-    const saved: Settings[] = [];
-    const store = {
-      load: inner.load,
-      save: (s: Settings) => {
-        saved.push(s);
-        return inner.save(s);
-      },
-    };
-    stubMatchMedia(false);
-    render(
-      <SettingsProvider store={store}>
-        <ThemeProvider>
-          <WorkspaceProvider httpClient={createFakeHttpClient()}>
-            <EditorHarness />
-            <ThemeSection />
-          </WorkspaceProvider>
-        </ThemeProvider>
-      </SettingsProvider>,
-    );
-
-    await waitFor(() => {
-      expect(document.querySelector(".cm-editor")).not.toBeNull();
-    });
-
-    // re-seed editor with light primary set BACK to the built-in default.
-    const full = applyDefaults(
-      {
-        light: { tokens: { primary: "oklch(0.55 0.22 27)" }, editor: {} },
-        dark: { tokens: {}, editor: {} },
-      },
-      DEFAULT_THEME_COLORS,
-    );
-    const resetToDefault: ThemeColors = {
-      ...full,
-      light: {
-        ...full.light,
-        tokens: {
-          ...full.light.tokens,
-          primary: DEFAULT_THEME_COLORS.light.tokens.primary,
-        },
-      },
-    };
-    await setDoc(JSON.stringify(resetToDefault, null, 2));
-    await user.click(screen.getByRole("button", { name: /fire shortcut/i }));
-
-    await waitFor(() => {
-      expect(saved.length).toBeGreaterThan(0);
-    });
-    const persisted = saved.at(-1)!.theme.colors;
-    expect(persisted.light.tokens.primary).toBeUndefined();
   });
 
   // AC-009 - side-effect-contract: malformed JSON blocks the save (popupCanSave

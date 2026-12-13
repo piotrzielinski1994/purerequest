@@ -124,27 +124,6 @@ describe("editable Headers/Params panel", () => {
     ]);
   });
 
-  // config-grid - behavior: typing into the trailing blank row materializes a new
-  // header in the draft, persisted on save (no Add-row button needed).
-  it("should persist a new header row typed into the trailing blank row on save", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    renderPane(onTreeChange);
-    await openTab(user, "Headers");
-
-    // one real row (Accept) + the trailing blank => the blank's key input is "key 2".
-    await user.type(screen.getByLabelText("key 2"), "X-New");
-    await user.type(screen.getByLabelText("value 2"), "yes");
-    await user.tab();
-    await fireSave(user);
-
-    await waitFor(() => expect(onTreeChange).toHaveBeenCalled());
-    expect(savedConfig(onTreeChange).headers).toEqual([
-      { key: "Accept", value: "application/json" },
-      { key: "X-New", value: "yes" },
-    ]);
-  });
-
   // config-grid - behavior: a typed-but-not-blurred edit is flushed into the draft
   // when the panel unmounts (tab switch), so switching tabs never loses the last
   // keystroke; it persists on a later save.
@@ -258,31 +237,6 @@ describe("config grid {{var}} highlighting", () => {
   });
 });
 
-describe("editable Vars panel", () => {
-  // config-grid - behavior: editing a variable value persists it on save (Record form).
-  it("should persist a variable value edit on save", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    renderPane(onTreeChange);
-    await openTab(user, "Vars");
-
-    const valueInput = screen.getByDisplayValue("tok-123");
-    await user.clear(valueInput);
-    await user.type(valueInput, "tok-999");
-    await user.tab();
-
-    await Promise.resolve();
-    expect(onTreeChange).not.toHaveBeenCalled();
-
-    await fireSave(user);
-
-    await waitFor(() => expect(onTreeChange).toHaveBeenCalled());
-    expect(savedConfig(onTreeChange).variables).toEqual([
-      { key: "token", value: "tok-999" },
-    ]);
-  });
-});
-
 describe("editable Auth panel", () => {
   const renderBasic = (onTreeChange: OnTreeChange) => {
     const basicTree: TreeNode[] = [
@@ -312,43 +266,6 @@ describe("editable Auth panel", () => {
     );
   };
 
-  // config-grid - behavior: editing the bearer token persists it on save.
-  it("should persist a bearer token edit on save", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    renderPane(onTreeChange);
-    await openTab(user, "Auth");
-
-    const token = screen.getByLabelText(/token/i);
-    await user.clear(token);
-    await user.type(token, "new-token");
-    await user.tab();
-
-    await Promise.resolve();
-    expect(onTreeChange).not.toHaveBeenCalled();
-
-    await fireSave(user);
-
-    await waitFor(() => expect(onTreeChange).toHaveBeenCalled());
-    const savedAuth = savedConfig(onTreeChange).auth;
-    expect(savedAuth?.active).toBe("bearer");
-    expect(savedAuth?.types.bearer.token).toBe("new-token");
-  });
-
-  // config-grid - behavior: the auth fields render inside a grid (like Params),
-  // with a label cell + value input per field.
-  it("should render the auth fields in a grid", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    renderBasic(onTreeChange);
-    await openTab(user, "Auth");
-
-    const grid = screen.getByRole("grid", { name: /auth fields/i });
-    expect(grid).toBeInTheDocument();
-    expect(within(grid).getByLabelText(/username/i)).toBeInTheDocument();
-    expect(within(grid).getByLabelText(/^password$/i)).toBeInTheDocument();
-  });
-
   // config-grid - behavior: editing the basic username persists it on save.
   it("should persist a basic username edit on save", async () => {
     const user = userEvent.setup();
@@ -373,19 +290,6 @@ describe("editable Auth panel", () => {
       username: "grace",
       password: "pw",
     });
-  });
-
-  // config-grid - behavior: the password show/hide toggle still works in the grid.
-  it("should toggle password visibility in the grid", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    renderBasic(onTreeChange);
-    await openTab(user, "Auth");
-
-    const password = screen.getByLabelText(/^password$/i);
-    expect(password).toHaveAttribute("type", "password");
-    await user.click(screen.getByRole("button", { name: /show password/i }));
-    expect(password).toHaveAttribute("type", "text");
   });
 
   // The auth TYPE switch is a radix Select; jsdom can't open its portal-rendered

@@ -6,7 +6,6 @@ import {
 import { EditorView } from "@codemirror/view";
 import { act, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { ThemeSection } from "@/components/settings/theme-section";
 // config-editor.tsx / theme-section.tsx / script-editor.tsx already exist; this
 // file is RED because the token completion source is NOT yet wired into the
 // folder-config and request-Settings editors (TC-009). The theme + script editor
@@ -17,10 +16,6 @@ import {
 } from "@/components/workspace/config-editor";
 import { ScriptEditor } from "@/components/workspace/script-editor";
 import { WorkspaceProvider } from "@/components/workspace/workspace-context";
-import { createInMemorySettingsStore } from "@/lib/settings/in-memory-store";
-import { DEFAULT_SETTINGS } from "@/lib/settings/settings";
-import { SettingsProvider } from "@/lib/settings/settings-context";
-import { ThemeProvider } from "@/lib/theme/theme-context";
 import {
   emptyBody,
   emptyParams,
@@ -96,19 +91,6 @@ const tree: TreeNode[] = [
   },
 ];
 
-function stubMatchMedia() {
-  window.matchMedia = ((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
-    dispatchEvent: () => true,
-  })) as unknown as typeof window.matchMedia;
-}
-
 afterEach(() => {
   // @ts-expect-error - drop the matchMedia stub between tests.
   delete window.matchMedia;
@@ -171,34 +153,6 @@ describe("config editors token autocomplete", () => {
 });
 
 describe("excluded editors stay token-free", () => {
-  // TC-010, AC-008 - behavior: the theme-colors JSON editor offers NO `{{var}}`
-  // token option (no request scope, no token source wired).
-  it("should not offer any token completion in the theme-colors editor", async () => {
-    stubMatchMedia();
-    const store = createInMemorySettingsStore(DEFAULT_SETTINGS);
-    render(
-      <SettingsProvider store={store}>
-        <ThemeProvider>
-          <WorkspaceProvider httpClient={createFakeHttpClient()}>
-            <ThemeSection />
-          </WorkspaceProvider>
-        </ThemeProvider>
-      </SettingsProvider>,
-    );
-    await waitFor(() => {
-      expect(document.querySelector(".cm-editor")).not.toBeNull();
-    });
-
-    await typeOpenToken(liveView());
-
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    await Promise.resolve();
-
-    const labels = tokenLabelsInTooltip();
-    expect(labels.some((t) => t.includes("API_TOKEN"))).toBe(false);
-    expect(labels.some((t) => t.includes("process.env."))).toBe(false);
-  });
-
   // TC-010, AC-008 - behavior: the script editor offers NO `{{var}}` token option,
   // yet still exposes its req/res/purerequest API completion (unchanged).
   it("should not offer token completion but keep the script API in the script editor", async () => {

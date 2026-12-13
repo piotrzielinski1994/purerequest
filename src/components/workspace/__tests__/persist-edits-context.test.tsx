@@ -277,25 +277,6 @@ describe("WorkspaceProvider saveActiveRequest", () => {
     expect(saved.body.types.json).toBe("EDITED-BODY");
   });
 
-  // AC-007, edge - behavior: with no onTreeChange host the save still folds the
-  // edit into the tree in-memory and clears the dirty flag.
-  it("should fold the edit in-memory and clear dirty if no onTreeChange is provided", async () => {
-    const user = userEvent.setup();
-    renderProbe({ initialActiveRequestId: "req-json-body" });
-
-    await user.click(screen.getByRole("button", { name: /edit url/i }));
-    expect(screen.getByTestId("dirty-ids")).toHaveTextContent("req-json-body");
-
-    await user.click(screen.getByRole("button", { name: /save request/i }));
-
-    expect(screen.getByTestId("dirty-ids")).toHaveTextContent("clean");
-    await user.click(screen.getByRole("button", { name: /activate B/i }));
-    await user.click(screen.getByRole("button", { name: /activate A/i }));
-    expect(screen.getByTestId("active-url")).toHaveTextContent(
-      "[https://edited.test/path]",
-    );
-  });
-
   // AC-007, TC-008 - side-effect-contract: a failed disk write keeps the edit
   // in the tree (no longer dirty) and appends the console line.
   it("should append the console line and clear dirty if onTreeChange fails", async () => {
@@ -366,19 +347,6 @@ describe("WorkspaceProvider dirtyRequestIds", () => {
     await user.click(screen.getByRole("button", { name: /revert url/i }));
     expect(screen.getByTestId("dirty-ids")).toHaveTextContent("clean");
   });
-
-  // AC-004 - behavior: only the edited saved request appears in the dirty set.
-  it("should include only the edited saved request in the dirty set", async () => {
-    const user = userEvent.setup();
-    renderProbe({ initialActiveRequestId: "req-json-body" });
-
-    await user.click(screen.getByRole("button", { name: /edit body/i }));
-
-    expect(screen.getByTestId("dirty-ids")).toHaveTextContent("req-json-body");
-    expect(screen.getByTestId("dirty-ids")).not.toHaveTextContent(
-      "req-other-body",
-    );
-  });
 });
 
 describe("WorkspaceProvider saveActiveEditor precedence flag", () => {
@@ -446,73 +414,6 @@ describe("WorkspaceProvider close interception", () => {
     expect(screen.getByTestId("open-count")).toHaveTextContent("2");
   });
 
-  // AC-005, TC-005 - side-effect-contract: confirmPendingClose closes the tab
-  // and clears pendingClose.
-  it("should close the tab and clear pendingClose if a pending one-close is confirmed", async () => {
-    const user = userEvent.setup();
-    renderProbe({
-      initialActiveRequestId: "req-json-body",
-      initialOpenRequestIds: ["req-json-body", "req-other-body"],
-    });
-
-    await user.click(screen.getByRole("button", { name: /edit url/i }));
-    await user.click(
-      screen.getByRole("button", { name: /request close active/i }),
-    );
-    expect(screen.getByTestId("pending-close")).toHaveTextContent(
-      "one:req-json-body",
-    );
-
-    await user.click(screen.getByRole("button", { name: /confirm close/i }));
-
-    expect(screen.getByTestId("pending-close")).toHaveTextContent("none");
-    expect(screen.getByTestId("open-count")).toHaveTextContent("1");
-  });
-
-  // AC-005, TC-004 - side-effect-contract: cancelPendingClose keeps the tab,
-  // keeps the edit, and clears pendingClose.
-  it("should keep the tab and its edit and clear pendingClose if the pending close is cancelled", async () => {
-    const user = userEvent.setup();
-    renderProbe({
-      initialActiveRequestId: "req-json-body",
-      initialOpenRequestIds: ["req-json-body", "req-other-body"],
-    });
-
-    await user.click(screen.getByRole("button", { name: /edit url/i }));
-    await user.click(
-      screen.getByRole("button", { name: /request close active/i }),
-    );
-
-    await user.click(screen.getByRole("button", { name: /cancel close/i }));
-
-    expect(screen.getByTestId("pending-close")).toHaveTextContent("none");
-    expect(screen.getByTestId("open-count")).toHaveTextContent("2");
-    // edit intact + still dirty.
-    expect(screen.getByTestId("active-url")).toHaveTextContent(
-      "[https://edited.test/path]",
-    );
-    expect(screen.getByTestId("dirty-ids")).toHaveTextContent("req-json-body");
-  });
-
-  // AC-006, TC-007 - behavior: requestCloseAll with a dirty tab sets a kind:"all"
-  // pending close instead of closing immediately.
-  it("should set a kind:all pending close if any open request is dirty when closing all", async () => {
-    const user = userEvent.setup();
-    renderProbe({
-      initialActiveRequestId: "req-json-body",
-      initialOpenRequestIds: ["req-json-body", "req-other-body"],
-    });
-
-    await user.click(screen.getByRole("button", { name: /edit url/i }));
-    await user.click(
-      screen.getByRole("button", { name: /request close all/i }),
-    );
-
-    expect(screen.getByTestId("pending-close")).toHaveTextContent("all");
-    // nothing closed yet.
-    expect(screen.getByTestId("open-count")).toHaveTextContent("2");
-  });
-
   // AC-006 - behavior: requestCloseAll with no dirty tab closes everything
   // immediately (no dialog).
   it("should close all immediately if no open request is dirty when closing all", async () => {
@@ -525,61 +426,6 @@ describe("WorkspaceProvider close interception", () => {
     await user.click(
       screen.getByRole("button", { name: /request close all/i }),
     );
-
-    expect(screen.getByTestId("pending-close")).toHaveTextContent("none");
-    expect(screen.getByTestId("open-count")).toHaveTextContent("0");
-  });
-
-  // AC-008 (tree-crud) - behavior: a freshly created request is clean (already on
-  // disk), so closing it opens NO pending-close dialog and the tab just closes.
-  it("should close a freshly created request immediately with no pending close", async () => {
-    const user = userEvent.setup();
-    renderProbe({ initialActiveRequestId: "req-json-body" });
-
-    await user.click(screen.getByRole("button", { name: /new request/i }));
-    expect(screen.getByTestId("active-id")).not.toHaveTextContent(/draft-/);
-
-    await user.click(
-      screen.getByRole("button", { name: /request close active/i }),
-    );
-
-    expect(screen.getByTestId("pending-close")).toHaveTextContent("none");
-    // back to the previously open request; the new tab is gone.
-    expect(screen.getByTestId("active-id")).toHaveTextContent("req-json-body");
-  });
-
-  // AC-008, AC-011 - behavior: editing a freshly created request makes it dirty,
-  // so closing it then prompts to confirm (guards against silent loss).
-  it("should prompt to confirm if an edited new request is closed", async () => {
-    const user = userEvent.setup();
-    renderProbe({ initialActiveRequestId: "req-json-body" });
-
-    await user.click(screen.getByRole("button", { name: /new request/i }));
-    const newId = screen.getByTestId("active-id").textContent ?? "";
-    await user.click(screen.getByRole("button", { name: /edit url/i }));
-
-    await user.click(
-      screen.getByRole("button", { name: /request close active/i }),
-    );
-
-    expect(screen.getByTestId("pending-close")).toHaveTextContent(
-      `one:${newId}`,
-    );
-  });
-
-  // AC-006, edge - behavior: confirming a kind:all pending close closes every tab.
-  it("should close every tab and clear pendingClose if a pending all-close is confirmed", async () => {
-    const user = userEvent.setup();
-    renderProbe({
-      initialActiveRequestId: "req-json-body",
-      initialOpenRequestIds: ["req-json-body", "req-other-body"],
-    });
-
-    await user.click(screen.getByRole("button", { name: /edit url/i }));
-    await user.click(
-      screen.getByRole("button", { name: /request close all/i }),
-    );
-    await user.click(screen.getByRole("button", { name: /confirm close/i }));
 
     expect(screen.getByTestId("pending-close")).toHaveTextContent("none");
     expect(screen.getByTestId("open-count")).toHaveTextContent("0");

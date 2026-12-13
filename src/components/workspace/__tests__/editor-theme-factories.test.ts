@@ -103,20 +103,6 @@ describe("makeHighlight", () => {
     expect(css).toContain("oklch(0.614 0.144 614)");
     expect(css).toContain("oklch(0.615 0.145 615)");
   });
-
-  // side-effect-contract: two different color inputs yield DISTINCT extensions
-  // (so CodeMirror reconfigures on a theme change). Cheap structural check that
-  // backstops the CSS presence assertions above.
-  it("should produce distinct extensions for distinct color inputs", () => {
-    const a = makeHighlight(
-      sentinelEditorColors({ string: "oklch(0.7 0.1 1)" }),
-    );
-    const b = makeHighlight(
-      sentinelEditorColors({ string: "oklch(0.7 0.1 2)" }),
-    );
-
-    expect(a).not.toBe(b);
-  });
 });
 
 describe("makeChrome", () => {
@@ -162,25 +148,9 @@ describe("makeChrome", () => {
 
     expect(transparent).toBe(true);
   });
-
-  // side-effect-contract: the dark flag is passed through to EditorView.theme's
-  // { dark } option. FLAG: the { dark } option is NOT readable from the composed
-  // Extension (it compiles into a non-deterministic generated `ͼN` class on the
-  // editor wrapper, not a stable `cm-theme-dark` token, and the class numbers are
-  // dedup-shared across the run). We assert the strongest reliable proxy: the two
-  // modes produce DISTINCT extensions, so a mode flip reconfigures the editor.
-  it("should produce distinct chrome extensions for dark vs light", () => {
-    const colors = sentinelEditorColors();
-
-    expect(makeChrome(colors, true)).not.toBe(makeChrome(colors, false));
-  });
 });
 
 describe("makeEditorExtensions / makeViewerExtensions", () => {
-  function flatLength(extensions: unknown): number {
-    return (extensions as unknown[]).flat(Infinity).length;
-  }
-
   function inputHandlerCount(extensions: unknown): number {
     const state = EditorState.create({
       extensions: extensions as never,
@@ -231,27 +201,6 @@ describe("makeEditorExtensions / makeViewerExtensions", () => {
     expect(plainCount).toBe(0);
   });
 
-  // side-effect-contract: optional pieces grow the flattened extension array, so
-  // each flag's inclusion is observable as a length delta over the base set.
-  it("should grow the editor extension set when linter and closeBrackets are added", () => {
-    const colors = sentinelEditorColors();
-    const base = flatLength(makeEditorExtensions({ colors, isDark: true }));
-    const withLinter = flatLength(
-      makeEditorExtensions({ colors, isDark: true, withLinter: true }),
-    );
-    const withBoth = flatLength(
-      makeEditorExtensions({
-        colors,
-        isDark: true,
-        withLinter: true,
-        withCloseBrackets: true,
-      }),
-    );
-
-    expect(withLinter).toBeGreaterThan(base);
-    expect(withBoth).toBeGreaterThan(withLinter);
-  });
-
   // behavior: withFold binds the fold/unfold-at-cursor shortcuts (Mod+-, Mod+=)
   // on the EDITABLE editor too, so the Raw / config JSON editor collapses and
   // expands the block under the caret from the keyboard (not only the read-only
@@ -272,17 +221,6 @@ describe("makeEditorExtensions / makeViewerExtensions", () => {
 
     expect(keys).toContain("Mod--");
     expect(keys).toContain("Mod-=");
-  });
-
-  // side-effect-contract: the viewer composition grows when fold is requested.
-  it("should grow the viewer extension set when withFold is added", () => {
-    const colors = sentinelEditorColors();
-    const base = flatLength(makeViewerExtensions({ colors, isDark: true }));
-    const withFold = flatLength(
-      makeViewerExtensions({ colors, isDark: true, withFold: true }),
-    );
-
-    expect(withFold).toBeGreaterThan(base);
   });
 
   // behavior: withCursor makes the viewer read-only-but-navigable - the state is

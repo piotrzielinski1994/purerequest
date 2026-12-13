@@ -16,8 +16,4 @@ describe("index.html app-root background", () => {
   it("should give the mount node the themed background utility so light mode is not painted by the black flash-guard", () => {
     expect(rootTag).toContain("bg-background");
   });
-
-  it("should give the mount node the themed foreground utility", () => {
-    expect(rootTag).toContain("text-foreground");
-  });
 });

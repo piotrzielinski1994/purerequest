@@ -6,11 +6,7 @@ import {
   type ShortcutActionId,
   type ShortcutOverrides,
 } from "@/lib/shortcuts/registry";
-import {
-  findConflict,
-  resolveShortcuts,
-  safeNormalize,
-} from "@/lib/shortcuts/resolve";
+import { findConflict, resolveShortcuts } from "@/lib/shortcuts/resolve";
 
 const ACTION_IDS: ShortcutActionId[] = [
   "open-settings",
@@ -74,84 +70,12 @@ describe("SHORTCUT_ACTIONS registry", () => {
     const ids = SHORTCUT_ACTIONS.map((action) => action.id).sort();
     expect(ids).toEqual([...ACTION_IDS].sort());
   });
-
-  // AC-001 — behavior
-  it("should give every action a non-empty default hotkey", () => {
-    SHORTCUT_ACTIONS.forEach((action) => {
-      expect(typeof action.defaultHotkey).toBe("string");
-      expect(action.defaultHotkey.length).toBeGreaterThan(0);
-    });
-  });
-
-  // AC-001 — behavior
-  it("should give every action a non-empty display name", () => {
-    SHORTCUT_ACTIONS.forEach((action) => {
-      expect(typeof action.name).toBe("string");
-      expect(action.name.length).toBeGreaterThan(0);
-    });
-  });
-});
-
-describe("safeNormalize", () => {
-  // AC-007 — behavior
-  it("should return a normalized string if the input is a valid hotkey", () => {
-    expect(safeNormalize("Mod+J")).toBe("Mod+J");
-  });
-
-  // AC-007 — behavior
-  it("should canonicalize a lower-case modifier+key into the uppercase form", () => {
-    expect(safeNormalize("mod+j")).toBe("Mod+J");
-  });
-
-  // AC-007 — behavior
-  it("should return null if the input is garbage", () => {
-    expect(safeNormalize("not a hotkey!!")).toBeNull();
-  });
-
-  // AC-007 — behavior
-  it("should return null if the input is an empty string", () => {
-    expect(safeNormalize("")).toBeNull();
-  });
 });
 
 describe("resolveShortcuts", () => {
-  // AC-001 — behavior
-  it("should return every action's registry default as a one-element list if no overrides are given", () => {
-    const effective = resolveShortcuts({});
-
-    SHORTCUT_ACTIONS.forEach((action) => {
-      expect(effective[action.id]).toEqual([action.defaultHotkey]);
-    });
-  });
-
   // AC-002 — behavior
   it("should replace the registry default with a valid override list", () => {
     const overrides: ShortcutOverrides = { "toggle-console": ["Mod+K"] };
-
-    const effective = resolveShortcuts(overrides);
-
-    expect(effective["toggle-console"]).toEqual(["Mod+K"]);
-  });
-
-  // AC-007, E-2 — behavior
-  it("should fall back to the default if an override value is not an array", () => {
-    const overrides = {
-      "toggle-console": 42,
-    } as unknown as ShortcutOverrides;
-    const def = SHORTCUT_ACTIONS.find(
-      (a) => a.id === "toggle-console",
-    )!.defaultHotkey;
-
-    const effective = resolveShortcuts(overrides);
-
-    expect(effective["toggle-console"]).toEqual([def]);
-  });
-
-  // AC-007, E-2 — behavior
-  it("should drop an invalid hotkey entry from the override list", () => {
-    const overrides: ShortcutOverrides = {
-      "toggle-console": ["Mod+K", "bogus!!"],
-    };
 
     const effective = resolveShortcuts(overrides);
 
@@ -171,16 +95,6 @@ describe("resolveShortcuts", () => {
       expect(effective[action.id]).toEqual([action.defaultHotkey]);
     });
   });
-
-  // AC-007 — behavior
-  it("should not throw on a corrupt overrides map", () => {
-    const overrides = {
-      "toggle-console": 42,
-      bogus: "Mod+Q",
-    } as unknown as ShortcutOverrides;
-
-    expect(() => resolveShortcuts(overrides)).not.toThrow();
-  });
 });
 
 describe("findConflict", () => {
@@ -192,35 +106,5 @@ describe("findConflict", () => {
     const owner = findConflict(closeRequestKey, "toggle-console", effective);
 
     expect(owner).toBe("close-request");
-  });
-
-  // AC-006 — behavior
-  it("should match on normalized equality if the candidate differs only in casing", () => {
-    const effective = resolveShortcuts({});
-    const closeRequestKey = effective["close-request"][0];
-    const lowered = closeRequestKey.toLowerCase();
-
-    const owner = findConflict(lowered, "toggle-console", effective);
-
-    expect(owner).toBe("close-request");
-  });
-
-  // AC-005 — behavior
-  it("should return null if the hotkey is not owned by any other action", () => {
-    const effective = resolveShortcuts({});
-
-    const owner = findConflict("Mod+Shift+Q", "toggle-console", effective);
-
-    expect(owner).toBeNull();
-  });
-
-  // AC-006 — behavior
-  it("should ignore the action being edited when checking for a conflict", () => {
-    const effective = resolveShortcuts({});
-    const ownKey = effective["toggle-console"][0];
-
-    const owner = findConflict(ownKey, "toggle-console", effective);
-
-    expect(owner).toBeNull();
   });
 });

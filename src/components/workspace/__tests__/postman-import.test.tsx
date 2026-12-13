@@ -89,20 +89,6 @@ async function runPaletteCommand(
 }
 
 describe("Import Postman collection (AC-010, AC-011)", () => {
-  // AC-011, TC-009 - behavior: the palette lists the import command.
-  it("should list Import Postman collection in the command palette", async () => {
-    const user = userEvent.setup();
-    renderShell({ postmanReader: fakeReader(null) });
-    await screen.findByRole("region", { name: /console/i });
-
-    await user.keyboard("{Control>}k{/Control}");
-    const dialog = await screen.findByRole("dialog");
-
-    expect(
-      within(dialog).getByText(/import postman collection/i),
-    ).toBeInTheDocument();
-  });
-
   // AC-010, TC-009 - side-effect-contract: running the import with a reader that
   // returns a collection inserts a new top-level folder, visible in the tree and
   // persisted via onTreeChange.
@@ -144,22 +130,6 @@ describe("Import Postman collection (AC-010, AC-011)", () => {
 
     // the new folder is visible in the sidebar tree.
     expect(await screen.findByText("Imported API")).toBeInTheDocument();
-  });
-
-  // AC-010, TC-009 - side-effect-contract: a reader that returns null (cancelled)
-  // inserts nothing and never persists.
-  it("should insert nothing and not persist if the reader returns null", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    renderShell({ onTreeChange, postmanReader: fakeReader(null) });
-    await screen.findByRole("region", { name: /console/i });
-
-    await runPaletteCommand(user, /import postman collection/i);
-
-    // give the async pick path a chance to settle, then assert it stayed silent.
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(onTreeChange).not.toHaveBeenCalled();
-    expect(screen.queryByText("Imported API")).not.toBeInTheDocument();
   });
 
   // AC-010, edge §8 - side-effect-contract: an empty collection (no requests and

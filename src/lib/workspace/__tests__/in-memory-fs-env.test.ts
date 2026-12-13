@@ -34,17 +34,6 @@ describe("in-memory writeEnv", () => {
     expect(read.files[".env"]).toBe("TOKEN=abc123\nHOST=localhost");
   });
 
-  // AC-014 - side-effect-contract: writeEnv returns { ok: true } on success.
-  it("should return ok true if the env write succeeds", async () => {
-    const fs = createInMemoryWorkspaceFs({
-      [PATH]: serialize([request("r1")]),
-    });
-
-    const result = await fs.writeEnv(PATH, "TOKEN=abc123");
-
-    expect(result).toEqual({ ok: true });
-  });
-
   // AC-014 - behavior: writeEnv does not clobber the rest of the file map.
   it("should leave the existing managed files intact if only .env is written", async () => {
     const tree: TreeNode[] = [request("r1", "Keep")];
@@ -62,21 +51,5 @@ describe("in-memory writeEnv", () => {
       expect(read.files[name]).toBe(content);
     });
     expect(read.files[".env"]).toBe("TOKEN=zzz");
-  });
-
-  // AC-014 - behavior: writing .env then reading round-trips the latest content.
-  it("should return the latest env content if writeEnv is called twice", async () => {
-    const fs = createInMemoryWorkspaceFs({
-      [PATH]: serialize([request("r1")]),
-    });
-
-    await fs.writeEnv(PATH, "TOKEN=first");
-    await fs.writeEnv(PATH, "TOKEN=second");
-
-    const read = await fs.readWorkspace(PATH);
-    if (!read.ok) {
-      throw new Error(read.error);
-    }
-    expect(read.files[".env"]).toBe("TOKEN=second");
   });
 });

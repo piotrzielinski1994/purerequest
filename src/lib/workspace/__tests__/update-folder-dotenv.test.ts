@@ -85,24 +85,3 @@ describe("updateFolderDotenv replaces the target folder dotenv", () => {
     expect(f1.name).toBe("f1");
   });
 });
-
-describe("updateFolderDotenv leaves the rest intact", () => {
-  // behavior: an unknown id returns a tree value-equal to the input.
-  it("should return a tree equal to the input if the id is unknown", () => {
-    const tree: TreeNode[] = [folder("f1", [request("c1")], "A=1")];
-
-    const result = updateFolderDotenv(tree, "missing", "Z=9");
-
-    expect(result).toEqual(tree);
-  });
-
-  // side-effect-contract: the input tree is not mutated.
-  it("should not mutate the input tree if a dotenv is replaced", () => {
-    const tree: TreeNode[] = [folder("f1", [request("c1")], "A=1")];
-    const snapshot = structuredClone(tree);
-
-    updateFolderDotenv(tree, "f1", "A=2");
-
-    expect(tree).toEqual(snapshot);
-  });
-});

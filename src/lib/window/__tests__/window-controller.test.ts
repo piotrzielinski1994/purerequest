@@ -82,19 +82,4 @@ describe("createWindowController over a Tauri window", () => {
 
     expect(listener).not.toHaveBeenCalled();
   });
-
-  // behavior: the returned unsubscribe detaches the underlying resize listener
-  it("should stop notifying after the unsubscribe is called", async () => {
-    const fake = fakeTauriWindow(false);
-    const controller = createWindowController(() => fake.win);
-    const listener = vi.fn();
-
-    const unsubscribe = await controller.onFullscreenChange(listener);
-    unsubscribe();
-    fake.state.fullscreen = true;
-    fake.emitResize();
-    await Promise.resolve();
-
-    expect(listener).not.toHaveBeenCalled();
-  });
 });

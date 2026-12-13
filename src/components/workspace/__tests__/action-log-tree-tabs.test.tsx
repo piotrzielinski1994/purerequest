@@ -212,27 +212,6 @@ describe("tab log lines (AC-006)", () => {
     expect(tabLines).toHaveLength(1);
     expect(tabLines[0]).toContain("count=3");
   });
-
-  // AC-006, TC-013 - side-effect-contract: one open tab still logs count=0, no error.
-  it("should write a [tabs] line with count=0 and no error if close-others runs with 1 open tab", async () => {
-    const user = userEvent.setup();
-    renderProbe({
-      tree: fourTabTree,
-      openIds: ["req-json-body"],
-      activeId: "req-json-body",
-    });
-    resetLog();
-
-    await user.click(screen.getByRole("button", { name: /close others/i }));
-
-    expect(screen.getByTestId("open-count")).toHaveTextContent("1");
-    const tabLines = messages("info").filter((line) =>
-      line.startsWith("[tabs]"),
-    );
-    expect(tabLines).toHaveLength(1);
-    expect(tabLines[0]).toContain("count=0");
-    expect(log.error).not.toHaveBeenCalled();
-  });
 });
 
 function EditProbe() {

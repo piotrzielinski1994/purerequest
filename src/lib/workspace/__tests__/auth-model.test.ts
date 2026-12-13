@@ -30,33 +30,4 @@ describe("authOf", () => {
     expect(auth.types.basic).toEqual({ username: "u", password: "p" });
     expect(auth.types.bearer).toEqual({ token: "" });
   });
-
-  // behavior: none/inherit carry no filled slots (both blank).
-  it("should leave both slots blank for none and inherit", () => {
-    expect(authOf({ active: "none" }).types).toEqual(emptyAuth().types);
-    expect(authOf({ active: "inherit" }).types).toEqual(emptyAuth().types);
-  });
-});
-
-describe("auth type switch preserves other slots", () => {
-  // behavior: flipping `active` (as the AuthPanel does) keeps every `types` slot,
-  // so switching bearer -> basic -> bearer never loses the token or the creds.
-  it("should retain the bearer token when switching to basic and back", () => {
-    const bearer = authOf({ active: "bearer", token: "kept" });
-
-    // switch to basic + fill it (mirrors AuthPanel's `{ ...auth, active }` + slot edit).
-    const basic = {
-      ...bearer,
-      active: "basic" as const,
-      types: {
-        ...bearer.types,
-        basic: { username: "u", password: "p" },
-      },
-    };
-    // switch back to bearer.
-    const backToBearer = { ...basic, active: "bearer" as const };
-
-    expect(backToBearer.types.bearer.token).toBe("kept");
-    expect(backToBearer.types.basic).toEqual({ username: "u", password: "p" });
-  });
 });

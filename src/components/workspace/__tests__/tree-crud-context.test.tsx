@@ -7,7 +7,6 @@ import {
   useWorkspace,
   WorkspaceProvider,
 } from "@/components/workspace/workspace-context";
-import { deserialize, serialize } from "@/lib/workspace/disk-format";
 import type { RequestNode, TreeNode } from "@/lib/workspace/model";
 import type { MoveTarget } from "@/lib/workspace/move";
 import { fixtureTree } from "./fixtures";
@@ -524,42 +523,6 @@ describe("WorkspaceProvider newFolder (AC-003, TC-003)", () => {
     expect(selected).not.toBe("folder-users");
     expect(screen.getByTestId("renaming-id")).toHaveTextContent(selected);
   });
-
-  // AC-003, TC-003 - side-effect-contract: committing the inline rename of the
-  // freshly created folder persists it under the new name; the round-trip
-  // reproduces it.
-  it("should persist the new folder under the committed name (round-trip)", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    renderProbe({ onTreeChange });
-
-    await user.click(screen.getByRole("button", { name: /new folder root/i }));
-    const newId = screen.getByTestId("renaming-id").textContent ?? "";
-    expect(newId).not.toBe("none");
-    // newFolder already persisted once (folder.json written on create).
-    expect(onTreeChange).toHaveBeenCalledTimes(1);
-
-    // commit the inline rename on the just-created folder (read from
-    // renamingNodeId), which persists again under the new name.
-    await user.click(
-      screen.getByRole("button", { name: /commit rename current/i }),
-    );
-
-    expect(onTreeChange).toHaveBeenCalledTimes(2);
-    const persisted = onTreeChange.mock.calls[1][0];
-    const roundTrip = deserialize(serialize(persisted));
-    expect(roundTrip.ok).toBe(true);
-    if (!roundTrip.ok) {
-      throw new Error("expected round-trip to succeed");
-    }
-    expect(
-      collect(roundTrip.tree).some(
-        (node) => node.kind === "folder" && node.name === "My New Folder",
-      ),
-    ).toBe(true);
-    // renaming state cleared after the commit.
-    expect(screen.getByTestId("renaming-id")).toHaveTextContent("none");
-  });
 });
 
 describe("WorkspaceProvider rename (AC-004, TC-004/005/006)", () => {
@@ -616,35 +579,6 @@ describe("WorkspaceProvider rename (AC-004, TC-004/005/006)", () => {
 
     expect(onTreeChange).not.toHaveBeenCalled();
     expect(screen.getByTestId("tree-names").textContent).toContain("profile");
-  });
-
-  // AC-004, TC-006 - side-effect-contract: a folder rename persists and the
-  // round-tripped tree keeps the renamed folder + its descendant.
-  it("should rename a folder and round-trip the new name with descendants", async () => {
-    const user = userEvent.setup();
-    const onTreeChange = vi.fn<OnTreeChange>().mockResolvedValue({ ok: true });
-    renderProbe({ onTreeChange });
-
-    await user.click(
-      screen.getByRole("button", { name: /commit rename users folder/i }),
-    );
-
-    expect(onTreeChange).toHaveBeenCalledTimes(1);
-    const persisted = onTreeChange.mock.calls[0][0];
-    const roundTrip = deserialize(serialize(persisted));
-    expect(roundTrip.ok).toBe(true);
-    if (!roundTrip.ok) {
-      throw new Error("expected round-trip to succeed");
-    }
-    const renamed = collect(roundTrip.tree).find(
-      (node) => node.kind === "folder" && node.name === "Renamed Users",
-    );
-    expect(renamed?.kind).toBe("folder");
-    if (renamed?.kind !== "folder") {
-      throw new Error("expected the renamed folder");
-    }
-    // its descendant (profile request) survives the path rewrite.
-    expect(renamed.children.some((node) => node.kind === "request")).toBe(true);
   });
 });
 

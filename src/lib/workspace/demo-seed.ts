@@ -246,13 +246,6 @@ export const demoTree: TreeNode[] = parsedSeed.ok
   ? parsedSeed.tree
   : seedSource;
 
-export const demoConsoleLines: string[] = [
-  "[12:00:00] Ready.",
-  "→ POST {{baseUrl}}/oauth/token  200",
-  "← 142ms · 248B",
-  "[script] pre-request ok",
-];
-
 // Canned success the fake HTTP client returns in the dev-browser build, so a
 // Send shows a real response instead of the "no Tauri host" fake error.
 export const DEMO_RESPONSE: HttpResponse = {

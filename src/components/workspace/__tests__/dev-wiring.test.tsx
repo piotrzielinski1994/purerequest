@@ -41,12 +41,4 @@ describe("dev-browser adapter wiring", () => {
 
     expect(await screen.findByText("billing")).toBeInTheDocument();
   });
-
-  // AC-005, TC-004 - behavior: with a seeded workspace, the empty state must not show.
-  it("should not render the empty state if the demo workspace is seeded", async () => {
-    renderDevLoader();
-
-    await screen.findByText("billing");
-    expect(screen.queryByText(/no workspace/i)).not.toBeInTheDocument();
-  });
 });

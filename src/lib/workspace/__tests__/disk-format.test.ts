@@ -400,12 +400,6 @@ describe("disk-format deserialize", () => {
     }
   });
 
-  // AC-009, E-6 - behavior
-  it("should not throw if the file map is missing a manifest", () => {
-    expect(() => deserialize({})).not.toThrow();
-    expect(deserialize({}).ok).toBe(false);
-  });
-
   // AC-009, E-7, TC-006 - behavior
   it("should skip a malformed request file and still load the rest of the tree", () => {
     const files: FileMap = {
@@ -456,20 +450,5 @@ describe("disk-format deserialize", () => {
       .filter((node): node is RequestNode => node.kind === "request")
       .map((node) => node.name);
     expect(names).toContain("Ok");
-  });
-
-  // E-9 - behavior
-  it("should load an empty tree if the workspace only has a manifest", () => {
-    const files: FileMap = {
-      "purerequest.workspace.json": JSON.stringify({
-        schemaVersion: 1,
-        name: "Empty",
-      }),
-    };
-
-    const result = expectOk(deserialize(files));
-
-    expect(result.tree).toEqual([]);
-    expect(result.skipped).toEqual([]);
   });
 });

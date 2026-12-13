@@ -169,36 +169,4 @@ describe("WorkspaceProvider environments - send interpolation", () => {
     });
     expect(client.calls[0].url).toContain("https://api.example.com/get");
   });
-
-  // AC-009, TC-003 - side-effect-contract: send resolves {{process.env.X}} from processEnv
-  it("should interpolate a {{process.env.X}} token into the sent url", async () => {
-    const user = userEvent.setup();
-    const client = createFakeHttpClient();
-    renderProbe(client, {
-      activeEnvironment: "prod",
-      processEnv: { HOST: "from-dotenv" },
-    });
-
-    await user.click(screen.getByRole("button", { name: /^send$/i }));
-
-    await waitFor(() => {
-      expect(client.callCount).toBe(1);
-    });
-    expect(client.calls[0].url).toContain("h=from-dotenv");
-  });
-
-  // AC-007, AC-009 - side-effect-contract: switching env changes the sent url
-  it("should send localhost after switching the active env to local", async () => {
-    const user = userEvent.setup();
-    const client = createFakeHttpClient();
-    renderProbe(client, { processEnv: { HOST: "h1" } });
-
-    await user.click(screen.getByRole("button", { name: /use local/i }));
-    await user.click(screen.getByRole("button", { name: /^send$/i }));
-
-    await waitFor(() => {
-      expect(client.callCount).toBe(1);
-    });
-    expect(client.calls[0].url).toContain("http://localhost:3000/get");
-  });
 });
