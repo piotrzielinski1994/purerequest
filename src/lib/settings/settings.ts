@@ -3,6 +3,8 @@ import type {
   EditorTokenName,
   SettingsStore as GenericSettingsStore,
   MoveTarget,
+  PanelLayout,
+  ThemeMode,
 } from "@pziel/pureui";
 
 import {
@@ -22,13 +24,14 @@ export type DraftTab = {
   placement: MoveTarget;
 };
 
-export type PanelLayout = Record<string, number>;
-
 export type PanelGroupKey = "workspace" | "main" | "content";
 
-export type ThemeMode = "light" | "dark" | "system";
-
-export type { AppTokenName, EditorTokenName } from "@pziel/pureui";
+export type {
+  AppTokenName,
+  EditorTokenName,
+  PanelLayout,
+  ThemeMode,
+} from "@pziel/pureui";
 
 // Sparse per-mode override maps. An absent key means "use the built-in default
 // for that token in that mode" (defaults live in @pziel/pureui DEFAULT_THEME_COLORS).
