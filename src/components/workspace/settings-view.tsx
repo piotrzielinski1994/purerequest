@@ -1,5 +1,6 @@
 import {
   Button,
+  createSonnerUpdateToastSink,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -35,7 +36,6 @@ import {
   type ShortcutActionId,
 } from "@/lib/shortcuts/registry";
 import { findConflict, resolveShortcuts } from "@/lib/shortcuts/resolve";
-import { createSonnerUpdateToastSink } from "@/lib/updater/update-toast-sink";
 
 // A recording that clashes with another action is not rejected: it is held here
 // until the user confirms taking the combo away from its current owner.
@@ -161,7 +161,7 @@ export function ShortcutSettings() {
 export function SettingsView() {
   const { settings, saveSettingsSection } = useSettings();
   const { controller, getVersion } = useUpdater();
-  const [sink] = useState(createSonnerUpdateToastSink);
+  const [sink] = useState(() => createSonnerUpdateToastSink(toast));
   const stored = settings.settingsSection;
   // Coerce any stale/invalid persisted value to the first section.
   const section: SettingsSection =

@@ -1,6 +1,7 @@
 import {
   createAppVersionGetter,
   createNoopWindowController,
+  createSonnerUpdateToastSink,
   UpdateChecker,
   UpdaterProvider,
 } from "@pziel/pureui";
@@ -8,6 +9,7 @@ import { createRootRoute, Link, Outlet } from "@tanstack/react-router";
 import { getVersion } from "@tauri-apps/api/app";
 import { isTauri } from "@tauri-apps/api/core";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { isDevBrowser } from "@/lib/runtime/environment";
 import { createInMemorySettingsStore } from "@/lib/settings/in-memory-store";
@@ -16,7 +18,6 @@ import { SettingsProvider } from "@/lib/settings/settings-context";
 import { createTauriSettingsStore } from "@/lib/settings/tauri-store";
 import { ThemeProvider } from "@/lib/theme/theme-context";
 import { createUpdateControllerForEnv } from "@/lib/updater/update-controller-for-env";
-import { createSonnerUpdateToastSink } from "@/lib/updater/update-toast-sink";
 import { createWindowController } from "@/lib/window/window-controller";
 import { WindowControllerProvider } from "@/lib/window/window-controller-context";
 import { WindowFullscreenSync } from "@/lib/window/window-fullscreen-sync";
@@ -45,7 +46,7 @@ function RootLayout() {
   const [settingsStore] = useState(createSettingsStore);
   const [windowController] = useState(createWindowControllerForEnv);
   const [updateController] = useState(createUpdateControllerForEnv);
-  const [updateToastSink] = useState(createSonnerUpdateToastSink);
+  const [updateToastSink] = useState(() => createSonnerUpdateToastSink(toast));
 
   return (
     <SettingsProvider store={settingsStore}>

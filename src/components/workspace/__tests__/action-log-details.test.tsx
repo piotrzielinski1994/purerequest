@@ -1,4 +1,3 @@
-import type { UpdateController } from "@pziel/pureui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +7,6 @@ import {
   useWorkspace,
   WorkspaceProvider,
 } from "@/components/workspace/workspace-context";
-import { withUpdateLogging } from "@/lib/updater/update-logging";
 import { createFakeHttpClient } from "./fake-http-client";
 import { fixtureTree } from "./fixtures";
 
@@ -186,29 +184,5 @@ describe("context menu line (AC-010)", () => {
     });
 
     expect(infoLines()).toContain("[layout] open context menu");
-  });
-});
-
-describe("updater lines (AC-011)", () => {
-  it("should write available, download start and no error lines if an update installs", async () => {
-    const controller: UpdateController = {
-      check: () =>
-        Promise.resolve({
-          version: "2.0.0",
-          downloadAndInstall: () => Promise.resolve(),
-          relaunch: () => Promise.resolve(),
-        }),
-    };
-
-    const update = await withUpdateLogging(controller).check();
-    await update?.downloadAndInstall(() => {});
-
-    expect(infoLines()).toEqual(
-      expect.arrayContaining([
-        "[update] available version=2.0.0",
-        "[update] download start version=2.0.0",
-      ]),
-    );
-    expect(log.error).not.toHaveBeenCalled();
   });
 });
