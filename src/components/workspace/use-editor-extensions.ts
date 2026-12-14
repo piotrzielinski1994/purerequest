@@ -1,5 +1,10 @@
 import type { Extension } from "@codemirror/state";
-import { applyDefaults, editorFind, toCodeMirrorKey } from "@pziel/pureui";
+import {
+  applyDefaults,
+  DEFAULT_THEME_COLORS,
+  editorFind,
+  toCodeMirrorKey,
+} from "@pziel/pureui";
 import { useMemo } from "react";
 import {
   type EditorColors,
@@ -11,7 +16,6 @@ import {
 import { useShortcutOverrides } from "@/lib/settings/settings-context";
 import { resolveShortcuts } from "@/lib/shortcuts/resolve";
 import { useThemeOptional } from "@/lib/theme/theme-context";
-import { DEFAULT_THEME_COLORS } from "@/lib/theme/theme-defaults";
 
 export type EditorExtensionSets = {
   // Request body editor: JSON + close-brackets + lint.

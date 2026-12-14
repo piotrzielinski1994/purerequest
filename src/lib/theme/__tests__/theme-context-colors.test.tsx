@@ -1,3 +1,4 @@
+import { DEFAULT_THEME_COLORS } from "@pziel/pureui";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -11,7 +12,6 @@ import {
 } from "@/lib/settings/settings";
 import { SettingsProvider } from "@/lib/settings/settings-context";
 import { ThemeProvider, useTheme } from "@/lib/theme/theme-context";
-import { DEFAULT_THEME_COLORS } from "@/lib/theme/theme-defaults";
 
 // Stage 2 - Themes feature. useTheme() is EXTENDED to also return:
 //  - colors: ThemeColors          (the sparse overrides from settings)

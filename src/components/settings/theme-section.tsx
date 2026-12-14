@@ -1,4 +1,11 @@
-import { applyDefaults, Button, diffOverrides } from "@pziel/pureui";
+import {
+  APP_TOKENS,
+  applyDefaults,
+  Button,
+  DEFAULT_THEME_COLORS,
+  diffOverrides,
+  EDITOR_TOKENS,
+} from "@pziel/pureui";
 import { RawJsonEditor } from "@/components/workspace/config-editor";
 import { themeColorsJsonSchema } from "@/lib/config-schema/json-schemas";
 import type {
@@ -7,11 +14,6 @@ import type {
   ThemeMode,
 } from "@/lib/settings/settings";
 import { useSettings } from "@/lib/settings/settings-context";
-import {
-  APP_TOKENS,
-  DEFAULT_THEME_COLORS,
-  EDITOR_TOKENS,
-} from "@/lib/theme/theme-defaults";
 
 const MODES: { id: ThemeMode; label: string }[] = [
   { id: "light", label: "Light" },

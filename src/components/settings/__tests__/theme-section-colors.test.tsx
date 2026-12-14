@@ -1,5 +1,5 @@
 import { EditorView } from "@codemirror/view";
-import { applyDefaults } from "@pziel/pureui";
+import { applyDefaults, DEFAULT_THEME_COLORS } from "@pziel/pureui";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
@@ -17,7 +17,6 @@ import {
 } from "@/lib/settings/settings";
 import { SettingsProvider } from "@/lib/settings/settings-context";
 import { ThemeProvider } from "@/lib/theme/theme-context";
-import { DEFAULT_THEME_COLORS } from "@/lib/theme/theme-defaults";
 
 // Stage 2 - Themes feature. The ThemeSection now renders a raw-JSON color editor
 // seeded with the FULL effective color set (every app + editor token, both
