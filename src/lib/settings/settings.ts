@@ -1,4 +1,6 @@
 import type {
+  AppTokenName,
+  EditorTokenName,
   SettingsStore as GenericSettingsStore,
   MoveTarget,
 } from "@pziel/pureui";
@@ -26,39 +28,10 @@ export type PanelGroupKey = "workspace" | "main" | "content";
 
 export type ThemeMode = "light" | "dark" | "system";
 
-export type AppTokenName =
-  | "background"
-  | "foreground"
-  | "card"
-  | "card-foreground"
-  | "popover"
-  | "popover-foreground"
-  | "primary"
-  | "primary-foreground"
-  | "secondary"
-  | "secondary-foreground"
-  | "muted"
-  | "muted-foreground"
-  | "accent"
-  | "accent-foreground"
-  | "destructive"
-  | "border"
-  | "input"
-  | "ring";
-
-export type EditorTokenName =
-  | "caret"
-  | "selection"
-  | "gutter"
-  | "keyword"
-  | "string"
-  | "number"
-  | "property"
-  | "comment"
-  | "invalid";
+export type { AppTokenName, EditorTokenName } from "@pziel/pureui";
 
 // Sparse per-mode override maps. An absent key means "use the built-in default
-// for that token in that mode" (defaults live in src/lib/theme/theme-defaults).
+// for that token in that mode" (defaults live in @pziel/pureui DEFAULT_THEME_COLORS).
 export type ThemeColorOverrides = {
   tokens: Partial<Record<AppTokenName, string>>;
   editor: Partial<Record<EditorTokenName, string>>;
