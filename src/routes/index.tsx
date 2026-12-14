@@ -1,6 +1,12 @@
-import { createNoopFolderPicker, type FolderPicker } from "@pziel/pureui";
+import {
+  createNoopFolderPicker,
+  createNoopLogStream,
+  createPluginLogStream,
+  type FolderPicker,
+} from "@pziel/pureui";
 import { createRoute } from "@tanstack/react-router";
 import { isTauri } from "@tauri-apps/api/core";
+import { attachLogger } from "@tauri-apps/plugin-log";
 import { useState } from "react";
 import { WorkspaceLoader } from "@/components/workspace/workspace-loader";
 import type { BrunoCollectionReader } from "@/lib/bruno/reader";
@@ -16,10 +22,6 @@ import {
 import { createFakeHttpClient } from "@/lib/http/fake-client";
 import type { HttpClient } from "@/lib/http/model";
 import { createTauriHttpClient } from "@/lib/http/tauri-client";
-import {
-  createNoopLogStream,
-  createTauriLogStream,
-} from "@/lib/logging/log-stream";
 import type { OpenapiReader } from "@/lib/openapi/reader";
 import {
   createNoopOpenapiReader,
@@ -99,7 +101,7 @@ function HomePage() {
   // jsdom get the noop (no tauri-plugin-log host). Mirrors the window controller
   // guard - attachLogger must never run outside the native build.
   const [logStream] = useState(() =>
-    isTauri() ? createTauriLogStream() : createNoopLogStream(),
+    isTauri() ? createPluginLogStream(attachLogger) : createNoopLogStream(),
   );
 
   return (

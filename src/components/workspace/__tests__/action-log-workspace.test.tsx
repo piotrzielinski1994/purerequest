@@ -1,10 +1,9 @@
-import type { FolderPicker } from "@pziel/pureui";
+import type { FolderPicker, LogStream } from "@pziel/pureui";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WorkspaceLoader } from "@/components/workspace/workspace-loader";
-import type { LogStream } from "@/lib/logging/log-stream";
 import { createInMemorySettingsStore } from "@/lib/settings/in-memory-store";
 import { DEFAULT_SETTINGS } from "@/lib/settings/settings";
 import { SettingsProvider } from "@/lib/settings/settings-context";

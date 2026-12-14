@@ -31,7 +31,7 @@ Briefing for Claude Code. Read [README.md](README.md) first - setup, commands, r
 ## Console vs Logs
 
 - **Console tab** - only request-execution output: `[pre]` / `[post]` script `console.*` (`log`/`warn`/`error` + thrown errors). Never app debug noise.
-- **Logs tab** - app debug / lifecycle: `[workspace] ...` (load/persist/move failed, picker, etc.), Tauri `log::*` from Rust, and any `[import]` / system diagnostics. The `Logs` list is filterable by `level:` / `key=value` via `filterLogLines` (with `parseLogLine`, from `@pziel/pureui`; purerequest passes no `kvFields`).
+- **Logs tab** - app debug / lifecycle: `[workspace] ...` (load/persist/move failed, picker, etc.), Tauri `log::*` from Rust, and any `[import]` / system diagnostics. The tab renders the `@pziel/pureui` `LogsPanel` parts (`LogsPanel` root around the Console section, `LogsPanelSearch` in the tab row, `LogsPanelList` in the body; purerequest passes no `kvFields`), so filtering (`level:` / `key=value`), row look and stick-to-bottom live THERE. Lines arrive through the pureui `LogStream` port: `createPluginLogStream(attachLogger)` in the native build, `createNoopLogStream` in browser/jsdom ([src/routes/index.tsx](src/routes/index.tsx)); the provider subscribes with `useLogStream(logStream, appendStreamLine)`, whose echo dedup keeps a seeded initial line from showing twice.
 - If you add a new `[workspace]` / `[import]` / system line, write it with `log` from `@/lib/logging/log` (file + Webview stream -> `Logs`), NOT `consoleLines` / `appendConsoleLine` and not a direct `appendLogLine` (that is the stream sink only). Keep `consoleLineLevel` for the console - `Logs` uses `parseLogLine` levels.
 
 ## Logging (mandatory)

@@ -1,4 +1,4 @@
-import type { FolderPicker } from "@pziel/pureui";
+import type { FolderPicker, LogStream } from "@pziel/pureui";
 import { useEffect, useState } from "react";
 import { WorkspaceProvider } from "@/components/workspace/workspace-context";
 import { WorkspaceLayout } from "@/components/workspace/workspace-layout";
@@ -6,7 +6,6 @@ import type { BrunoCollectionReader } from "@/lib/bruno/reader";
 import type { BrunoExportWriter } from "@/lib/bruno/writer";
 import type { HttpClient } from "@/lib/http/model";
 import { log } from "@/lib/logging/log";
-import type { LogStream } from "@/lib/logging/log-stream";
 import type { OpenapiReader } from "@/lib/openapi/reader";
 import type { OpenapiExportWriter } from "@/lib/openapi/writer";
 import type { PostmanCollectionReader } from "@/lib/postman/reader";

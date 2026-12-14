@@ -1,4 +1,4 @@
-import type { LogLine } from "@pziel/pureui";
+import type { LogLine, LogStream } from "@pziel/pureui";
 import {
   focusedPane,
   focusPane as focusPaneIn,
@@ -13,6 +13,7 @@ import {
   singlePane,
   splitPane as splitPaneIn,
   updatePane,
+  useLogStream,
 } from "@pziel/pureui";
 import {
   createContext,
@@ -62,7 +63,6 @@ import {
 import { createFakeHttpClient } from "@/lib/http/fake-client";
 import type { HttpClient, ResponseState } from "@/lib/http/model";
 import { log } from "@/lib/logging/log";
-import { createNoopLogStream, type LogStream } from "@/lib/logging/log-stream";
 import {
   createNoopOpenapiWriter,
   type OpenapiExportWriter,
@@ -518,24 +518,7 @@ export function WorkspaceProvider({
     [appendLogLine],
   );
 
-  useEffect(() => {
-    const stream = logStream ?? createNoopLogStream();
-    let disposed = false;
-    let unsubscribe: (() => void) | null = null;
-    stream.subscribe(appendStreamLine).then((fn) => {
-      if (disposed) {
-        fn();
-        return;
-      }
-      unsubscribe = fn;
-    });
-    return () => {
-      disposed = true;
-      if (unsubscribe) {
-        unsubscribe();
-      }
-    };
-  }, [logStream, appendStreamLine]);
+  useLogStream(logStream, appendStreamLine);
 
   const isFirstTabsRender = useRef(true);
   useEffect(() => {
