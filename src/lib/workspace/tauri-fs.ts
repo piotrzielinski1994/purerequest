@@ -20,13 +20,10 @@ import {
   WORKSPACE_FILE_RULES,
 } from "@/lib/workspace/disk-format";
 
-const MANAGED_FILE =
-  /(?:^|\/)folder\.json$|\.req\.json$|^purerequest\.workspace\.json$/;
-
-// Read-only inputs captured into the FileMap but NOT matched by MANAGED_FILE,
+// Read-only inputs captured into the FileMap but NOT matched by managedFile,
 // so reconcile never removes them: the workspace-root `.env` and any per-folder
 // `.env` at any depth. Folder `.env` files ARE written (serialize emits them),
-// but reconcile's MANAGED_FILE filter never targets `.env` for removal.
+// but reconcile's managedFile filter never targets `.env` for removal.
 const READONLY_FILE = /(?:^|\/)\.env$/;
 
 async function collectPaths(
@@ -45,7 +42,8 @@ async function collectPaths(
       }
       if (
         entry.isFile &&
-        (MANAGED_FILE.test(relPath) || READONLY_FILE.test(relPath))
+        (WORKSPACE_FILE_RULES.managedFile.test(relPath) ||
+          READONLY_FILE.test(relPath))
       ) {
         out.push({ relPath, absPath });
       }
