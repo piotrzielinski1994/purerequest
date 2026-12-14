@@ -1,4 +1,4 @@
-import type { WindowController } from "@pziel/pureui";
+import { type WindowController, WindowControllerProvider } from "@pziel/pureui";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -8,7 +8,6 @@ import { createInMemorySettingsStore } from "@/lib/settings/in-memory-store";
 import { DEFAULT_SETTINGS } from "@/lib/settings/settings";
 import { SettingsProvider } from "@/lib/settings/settings-context";
 import { ThemeProvider } from "@/lib/theme/theme-context";
-import { WindowControllerProvider } from "@/lib/window/window-controller-context";
 import { createFakeHttpClient } from "./fake-http-client";
 import { fixtureTree } from "./fixtures";
 

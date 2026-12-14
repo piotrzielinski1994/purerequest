@@ -1,4 +1,4 @@
-import type { WindowController } from "@pziel/pureui";
+import { type WindowController, WindowFullscreenSync } from "@pziel/pureui";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +10,6 @@ import {
 import { createInMemorySettingsStore } from "@/lib/settings/in-memory-store";
 import { DEFAULT_SETTINGS } from "@/lib/settings/settings";
 import { SettingsProvider, useSettings } from "@/lib/settings/settings-context";
-import { WindowFullscreenSync } from "@/lib/window/window-fullscreen-sync";
 import type { TreeNode } from "@/lib/workspace/model";
 import { emptyBody, emptyParams } from "@/lib/workspace/model";
 
@@ -173,6 +172,21 @@ describe("settings and layout log lines (AC-010)", () => {
   });
 });
 
+function WindowFullscreenSettingsSync({
+  controller,
+}: {
+  controller: WindowController;
+}) {
+  const { settings, saveWindowFullscreen } = useSettings();
+  return (
+    <WindowFullscreenSync
+      controller={controller}
+      saved={settings.windowFullscreen}
+      onSave={saveWindowFullscreen}
+    />
+  );
+}
+
 describe("window log lines (AC-011)", () => {
   // AC-011, TC-026 - side-effect-contract: a fullscreen change names the new state.
   it("should write a [window] line with fullscreen=true if the window enters fullscreen", async () => {
@@ -181,7 +195,7 @@ describe("window log lines (AC-011)", () => {
       <SettingsProvider
         store={createInMemorySettingsStore({ ...DEFAULT_SETTINGS })}
       >
-        <WindowFullscreenSync controller={fake.controller} />
+        <WindowFullscreenSettingsSync controller={fake.controller} />
       </SettingsProvider>,
     );
     await waitFor(() => {

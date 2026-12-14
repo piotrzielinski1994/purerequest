@@ -20,6 +20,7 @@ import {
   stepLayout,
   themeToggleMessage,
   useActionHotkeys,
+  useWindowController,
 } from "@pziel/pureui";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -43,7 +44,6 @@ import {
 } from "@/lib/shortcuts/registry";
 import { useEffectiveShortcuts } from "@/lib/shortcuts/use-effective-shortcuts";
 import { toggleFullscreen } from "@/lib/window/toggle-fullscreen";
-import { useWindowController } from "@/lib/window/window-controller-context";
 import { buildQuickOpenEntries } from "@/lib/workspace/quick-open";
 
 // Open the find panel on a snapshotted CodeMirror view. Find has no global toggle - each

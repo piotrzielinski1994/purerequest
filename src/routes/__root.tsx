@@ -5,6 +5,9 @@ import {
   Toaster,
   UpdateChecker,
   UpdaterProvider,
+  type WindowController,
+  WindowControllerProvider,
+  WindowFullscreenSync,
 } from "@pziel/pureui";
 import { createRootRoute, Link, Outlet } from "@tanstack/react-router";
 import { getVersion } from "@tauri-apps/api/app";
@@ -14,13 +17,11 @@ import { toast } from "sonner";
 import { isDevBrowser } from "@/lib/runtime/environment";
 import { createInMemorySettingsStore } from "@/lib/settings/in-memory-store";
 import { DEFAULT_SETTINGS } from "@/lib/settings/settings";
-import { SettingsProvider } from "@/lib/settings/settings-context";
+import { SettingsProvider, useSettings } from "@/lib/settings/settings-context";
 import { createTauriSettingsStore } from "@/lib/settings/tauri-store";
 import { ThemeProvider } from "@/lib/theme/theme-context";
 import { createUpdateControllerForEnv } from "@/lib/updater/update-controller-for-env";
 import { createWindowController } from "@/lib/window/window-controller";
-import { WindowControllerProvider } from "@/lib/window/window-controller-context";
-import { WindowFullscreenSync } from "@/lib/window/window-fullscreen-sync";
 import { DEMO_WORKSPACE_PATH } from "@/lib/workspace/demo-seed";
 
 function createSettingsStore() {
@@ -42,6 +43,21 @@ function createWindowControllerForEnv() {
 
 const getAppVersion = createAppVersionGetter({ isTauri, getVersion });
 
+function WindowFullscreenSettingsSync({
+  controller,
+}: {
+  controller: WindowController;
+}) {
+  const { settings, saveWindowFullscreen } = useSettings();
+  return (
+    <WindowFullscreenSync
+      controller={controller}
+      saved={settings.windowFullscreen}
+      onSave={saveWindowFullscreen}
+    />
+  );
+}
+
 function RootLayout() {
   const [settingsStore] = useState(createSettingsStore);
   const [windowController] = useState(createWindowControllerForEnv);
@@ -50,7 +66,7 @@ function RootLayout() {
 
   return (
     <SettingsProvider store={settingsStore}>
-      <WindowFullscreenSync controller={windowController} />
+      <WindowFullscreenSettingsSync controller={windowController} />
       <WindowControllerProvider controller={windowController}>
         <ThemeProvider>
           <UpdaterProvider
