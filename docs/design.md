@@ -55,7 +55,7 @@ UI design rules for this app. Entries are about _visual language and interaction
 
 ## Toasts
 
-- **Toasts = sonner.** sonner IS the canonical shadcn toast (the old radix `toast`/`useToast` is deprecated). Call `toast(...)` from `sonner` directly - it's a global sink, no context/provider/ref to thread. The thin wrapper lives at [src/components/ui/sonner.tsx](../src/components/ui/sonner.tsx) (`Toaster`, `theme="system"`, `position="bottom-right"`). Never hand-roll a toast provider.
+- **Toasts = sonner.** sonner IS the canonical shadcn toast (the old radix `toast`/`useToast` is deprecated). Call `toast(...)` from `sonner` directly - it's a global sink, no context/provider/ref to thread. The `Toaster` comes from `@pziel/pureui` (square, theme-token colours, `position="bottom-right"`, follows the app theme mode). Never hand-roll a toast provider.
 - The single `<Toaster/>` mounts in [src/routes/\_\_root.tsx](../src/routes/__root.tsx) so every route/state can raise a toast. A persistent toast (e.g. the update prompt) uses `{ id, duration: Infinity, closeButton: true, action }` and is updated in place by re-calling `toast(msg, { id, duration: Infinity })` on the same id (see `show-update-toast.ts`).
 - **In tests**, sonner is the observable boundary: `vi.mock("sonner", ...)` (with `Toaster: () => null`) and assert on `mockToast.mock.calls`, not on rendered DOM (an unmounted `<Toaster/>` renders no text). `src/test/setup.ts` stubs `window.matchMedia` because the mounted `Toaster` reads it.
 

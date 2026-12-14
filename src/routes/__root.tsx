@@ -2,6 +2,7 @@ import {
   createAppVersionGetter,
   createNoopWindowController,
   createSonnerUpdateToastSink,
+  Toaster,
   UpdateChecker,
   UpdaterProvider,
 } from "@pziel/pureui";
@@ -10,7 +11,6 @@ import { getVersion } from "@tauri-apps/api/app";
 import { isTauri } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Toaster } from "@/components/ui/sonner";
 import { isDevBrowser } from "@/lib/runtime/environment";
 import { createInMemorySettingsStore } from "@/lib/settings/in-memory-store";
 import { DEFAULT_SETTINGS } from "@/lib/settings/settings";
