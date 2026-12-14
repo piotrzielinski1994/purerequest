@@ -159,12 +159,12 @@ describe("useEditorExtensions", () => {
       });
 
       openSearchPanel(view);
-      // `.cm-purerequest-find` is our styled panel specifically - CodeMirror's DEFAULT
+      // `.cm-pureui-find` is our styled panel specifically - CodeMirror's DEFAULT
       // panel also uses an aria-label="Find" input, so we key on the panel class to
       // prove find is wired to OUR FindBar, not just any search panel.
       await waitFor(() => {
         expect(
-          parent.querySelector(".cm-purerequest-find"),
+          parent.querySelector(".cm-pureui-find"),
           `${setKey} did not open the shared FindBar`,
         ).not.toBeNull();
       });
@@ -175,7 +175,7 @@ describe("useEditorExtensions", () => {
 
   // AC-005 — regression guard: the `.env` set is a key-value table surface, NOT a
   // CodeMirror editor, so it deliberately does NOT wire OUR find. Even though CM can
-  // still surface its own default search panel, our styled `.cm-purerequest-find` must be
+  // still surface its own default search panel, our styled `.cm-pureui-find` must be
   // absent - proving editorFind was not added to this set. Pins the scoping decision
   // so a future edit doesn't quietly wire our FindBar into it.
   it("should NOT wire the shared FindBar into the env extension set", async () => {
@@ -198,7 +198,7 @@ describe("useEditorExtensions", () => {
 
     openSearchPanel(view);
     await Promise.resolve();
-    expect(parent.querySelector(".cm-purerequest-find")).toBeNull();
+    expect(parent.querySelector(".cm-pureui-find")).toBeNull();
 
     view.destroy();
   });

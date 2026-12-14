@@ -17,16 +17,14 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
   cn,
+  type DropIndicator,
   dragOverlayLabel,
   ScrollArea,
+  TreeDndProvider,
+  TreeNavProvider,
+  useTreeDnd,
 } from "@pziel/pureui";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  type DropIndicator,
-  TreeDndProvider,
-  useTreeDnd,
-} from "@/components/workspace/tree-dnd";
-import { TreeNavProvider } from "@/components/workspace/tree-nav";
 import { TreeRow } from "@/components/workspace/tree-row";
 import { useWorkspace } from "@/components/workspace/workspace-context";
 import { useShortcutOverrides } from "@/lib/settings/settings-context";

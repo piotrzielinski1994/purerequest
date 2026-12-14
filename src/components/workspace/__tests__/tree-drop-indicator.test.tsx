@@ -1,10 +1,7 @@
 import { DndContext } from "@dnd-kit/core";
+import { type DropIndicator, TreeDndProvider } from "@pziel/pureui";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import {
-  type DropIndicator,
-  TreeDndProvider,
-} from "@/components/workspace/tree-dnd";
 import { TreeRow } from "@/components/workspace/tree-row";
 import { WorkspaceProvider } from "@/components/workspace/workspace-context";
 import type { TreeNode } from "@/lib/workspace/model";

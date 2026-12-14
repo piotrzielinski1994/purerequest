@@ -1,3 +1,4 @@
+import { TreeDndProvider } from "@pziel/pureui";
 import {
   fireEvent,
   render,
@@ -9,7 +10,6 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { Content } from "@/components/workspace/content";
 import { Sidebar } from "@/components/workspace/sidebar";
-import { TreeDndProvider } from "@/components/workspace/tree-dnd";
 import { TreeRow } from "@/components/workspace/tree-row";
 import {
   useWorkspace,

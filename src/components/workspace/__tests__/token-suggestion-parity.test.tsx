@@ -1,5 +1,11 @@
 import { startCompletion } from "@codemirror/autocomplete";
 import { EditorView } from "@codemirror/view";
+import {
+  TokenSuggestion,
+  TokenSuggestionName,
+  TokenSuggestionSource,
+  TokenSuggestions,
+} from "@pziel/pureui";
 import { render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -9,7 +15,6 @@ import {
   TOKEN_KIND_COLOR,
   tokenOptionClass,
 } from "@/components/workspace/token-suggestion-style";
-import { TokenSuggestionList } from "@/components/workspace/token-suggestions";
 import { authOf } from "@/lib/workspace/model";
 import type { EffectiveConfig } from "@/lib/workspace/resolve";
 
@@ -40,6 +45,21 @@ const effective: EffectiveConfig = {
 const processEnv = { HOST: "localhost" };
 const CANDS = tokenCandidates(effective, processEnv);
 
+function TokenList({ id }: { id: string }) {
+  return (
+    <TokenSuggestions id={id} activeIndex={0} onActivate={() => {}}>
+      {CANDS.map((candidate, index) => (
+        <TokenSuggestion key={candidate.name} index={index} onPick={() => {}}>
+          <TokenSuggestionName className={TOKEN_KIND_COLOR[candidate.kind]}>
+            {candidate.name}
+          </TokenSuggestionName>
+          <TokenSuggestionSource>{candidate.source}</TokenSuggestionSource>
+        </TokenSuggestion>
+      ))}
+    </TokenSuggestions>
+  );
+}
+
 function liveView(container: HTMLElement): EditorView {
   const el = container.querySelector<HTMLElement>(".cm-editor");
   if (!el) {
@@ -58,15 +78,7 @@ describe("token suggestion visual parity", () => {
   // CM side proves it by applying the `cm-token-<kind>` class the makeChrome CSS
   // colors; the React side by applying TOKEN_KIND_COLOR to the option name.
   it("should color a variable/environment/dotenv candidate by the shared kind map in the React listbox", () => {
-    const { container } = render(
-      <TokenSuggestionList
-        id="test-listbox"
-        candidates={CANDS}
-        activeIndex={0}
-        onPick={() => {}}
-        onActivate={() => {}}
-      />,
-    );
+    const { container } = render(<TokenList id="test-listbox" />);
 
     const nameSpan = (label: string) =>
       Array.from(container.querySelectorAll("span")).find(
@@ -137,15 +149,7 @@ describe("token suggestion visual parity", () => {
   // what preserves it - without it CM would reorder to BASE_URL, ENV_TOKEN,
   // process.env.HOST alphabetically-by-score, diverging from the input popup.
   it("should list the CM options in the same order as the React token listbox", async () => {
-    const inputRender = render(
-      <TokenSuggestionList
-        id="order-list"
-        candidates={CANDS}
-        activeIndex={0}
-        onPick={() => {}}
-        onActivate={() => {}}
-      />,
-    );
+    const inputRender = render(<TokenList id="order-list" />);
     const inputOrder = Array.from(
       inputRender.container.querySelectorAll(
         '[role="option"] span:first-child',

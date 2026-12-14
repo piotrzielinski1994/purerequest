@@ -1,7 +1,6 @@
 import type { Extension } from "@codemirror/state";
-import { applyDefaults, toCodeMirrorKey } from "@pziel/pureui";
+import { applyDefaults, editorFind, toCodeMirrorKey } from "@pziel/pureui";
 import { useMemo } from "react";
-import { editorFind } from "@/components/workspace/editor-find";
 import {
   type EditorColors,
   makeChrome,

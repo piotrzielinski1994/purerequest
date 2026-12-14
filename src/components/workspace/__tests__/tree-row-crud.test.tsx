@@ -1,8 +1,8 @@
 import { DndContext } from "@dnd-kit/core";
+import { TreeDndProvider } from "@pziel/pureui";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { TreeDndProvider } from "@/components/workspace/tree-dnd";
 import { TreeRow } from "@/components/workspace/tree-row";
 import {
   useWorkspace,

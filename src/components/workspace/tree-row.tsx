@@ -6,15 +6,13 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
   cn,
+  useTreeDnd,
+  useTreeNav,
 } from "@pziel/pureui";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { METHOD_COLOR } from "@/components/workspace/method-color";
-import { useTreeDnd } from "@/components/workspace/tree-dnd";
-import {
-  openContextMenuOnKey,
-  useTreeNav,
-} from "@/components/workspace/tree-nav";
+import { openContextMenuOnKey } from "@/components/workspace/tree-nav";
 import { useWorkspace } from "@/components/workspace/workspace-context";
 import type { FolderNode, RequestNode, TreeNode } from "@/lib/workspace/model";
 import { emptyZoneId, findNode } from "@/lib/workspace/tree-locate";

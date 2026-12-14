@@ -1,4 +1,10 @@
-import { cn } from "@pziel/pureui";
+import {
+  cn,
+  TokenSuggestion,
+  TokenSuggestionName,
+  TokenSuggestionSource,
+  TokenSuggestions,
+} from "@pziel/pureui";
 import { Eye, EyeOff } from "lucide-react";
 import { useRef, useState } from "react";
 import type { TokenHighlightContext } from "@/components/workspace/editable-key-value-table";
@@ -8,7 +14,7 @@ import {
   tokenCandidates,
   tokenCompletionAt,
 } from "@/components/workspace/token-complete";
-import { TokenSuggestionList } from "@/components/workspace/token-suggestions";
+import { TOKEN_KIND_COLOR } from "@/components/workspace/token-suggestion-style";
 import { TokenHighlight } from "@/components/workspace/var-token";
 
 const TOKEN_LISTBOX_ID = "highlighted-input-token-listbox";
@@ -185,13 +191,24 @@ export function HighlightedInput({
         </div>
       )}
       {isOpen && completion && (
-        <TokenSuggestionList
+        <TokenSuggestions
           id={TOKEN_LISTBOX_ID}
-          candidates={completion.candidates}
           activeIndex={activeIndex}
-          onPick={pick}
           onActivate={setActiveIndex}
-        />
+        >
+          {completion.candidates.map((candidate, index) => (
+            <TokenSuggestion
+              key={candidate.name}
+              index={index}
+              onPick={() => pick(candidate)}
+            >
+              <TokenSuggestionName className={TOKEN_KIND_COLOR[candidate.kind]}>
+                {candidate.name}
+              </TokenSuggestionName>
+              <TokenSuggestionSource>{candidate.source}</TokenSuggestionSource>
+            </TokenSuggestion>
+          ))}
+        </TokenSuggestions>
       )}
       {secret && (
         <button
