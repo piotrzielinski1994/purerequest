@@ -21,6 +21,7 @@ import type { RequestPatch } from "@/lib/workspace/update-request";
 
 export type PanelGroupHandle = GroupImperativeHandle;
 
+import type { LogLine } from "@pziel/pureui";
 import type { TokenTarget } from "@/components/workspace/url-token";
 import type { BrunoFileMap } from "@/lib/bruno/bruno-to-tree";
 import type { BrunoExportWriter } from "@/lib/bruno/writer";
@@ -28,7 +29,6 @@ import type { CurlParseResult } from "@/lib/curl/parse-curl";
 import type { OpenapiExportWriter } from "@/lib/openapi/writer";
 import type { PostmanFileMap } from "@/lib/postman/postman-to-tree";
 import type { PostmanExportWriter } from "@/lib/postman/writer";
-import type { LogLine } from "@/lib/workspace/log-line";
 import type { PanesState } from "@/lib/workspace/pane-state";
 
 // A promoted-on-save "new request" tab: the pristine request plus where it lands

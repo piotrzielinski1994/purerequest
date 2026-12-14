@@ -1,3 +1,4 @@
+import type { LogLine } from "@pziel/pureui";
 import {
   focusedPane,
   focusPane as focusPaneIn,
@@ -5,6 +6,7 @@ import {
   paneCount,
   paneIds,
   paneInDirection,
+  parseLogLine,
   removePane,
   type SplitOrientation,
   setSplitRatio,
@@ -74,8 +76,6 @@ import type { ScriptRunner } from "@/lib/scripts/model";
 import type { DraftTab, PanelGroupKey } from "@/lib/settings/settings";
 import { parseDotenv } from "@/lib/workspace/environment";
 import type { WriteResult } from "@/lib/workspace/fs";
-import type { LogLine } from "@/lib/workspace/log-line";
-import { parseLogLine } from "@/lib/workspace/log-line";
 import type { RequestNode, TreeNode } from "@/lib/workspace/model";
 import type { MoveTarget } from "@/lib/workspace/move";
 import {

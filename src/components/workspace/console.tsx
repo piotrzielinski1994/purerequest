@@ -1,5 +1,12 @@
 import type { Extension } from "@codemirror/state";
-import { cn, ScrollArea } from "@pziel/pureui";
+import type { LogLevel, LogLine } from "@pziel/pureui";
+import {
+  cn,
+  filterLogLines,
+  type HighlightSegment,
+  highlightLogSearch,
+  ScrollArea,
+} from "@pziel/pureui";
 import { Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CodeEditor } from "@/components/workspace/code-editor";
@@ -15,12 +22,6 @@ import {
   useLogLines,
   useWorkspace,
 } from "@/components/workspace/workspace-context";
-import type { LogLevel, LogLine } from "@/lib/workspace/log-line";
-import {
-  filterLogLines,
-  type HighlightSegment,
-  highlightLogSearch,
-} from "@/lib/workspace/log-search";
 
 type ConsoleTab = "console" | "logs";
 
