@@ -28,11 +28,11 @@ tauri-plugin-store = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }
+pure-logging = { git = "https://github.com/piotrzielinski1994/pureui", tag = "pure-logging-v0.1.0" }
 pure-delta-update = { git = "https://github.com/piotrzielinski1994/pureui", tag = "pure-delta-update-v0.1.0" }
 tauri-plugin-process = "2"
 tauri-plugin-log = "2.9"
 log = "0.4"
-chrono = { version = "0.4", default-features = false, features = ["clock"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
