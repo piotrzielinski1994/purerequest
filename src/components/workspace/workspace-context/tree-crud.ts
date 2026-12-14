@@ -1,3 +1,13 @@
+import {
+  moveNode as applyMove,
+  moveNodes as applyMoveNodes,
+  containsId,
+  findNode,
+  insertNode,
+  locateNode,
+  type MoveTarget,
+  removeNode,
+} from "@pziel/pureui";
 import type { PersistApi } from "@/components/workspace/workspace-context/persist";
 import type { SelectionApi } from "@/components/workspace/workspace-context/selection";
 import type { TabsApi } from "@/components/workspace/workspace-context/tabs";
@@ -5,21 +15,12 @@ import type { WorkspaceInternals } from "@/components/workspace/workspace-contex
 import { log } from "@/lib/logging/log";
 import type { RequestNode, TreeNode } from "@/lib/workspace/model";
 import { emptyBody, emptyParams } from "@/lib/workspace/model";
-import type { MoveTarget } from "@/lib/workspace/move";
-import {
-  moveNode as applyMove,
-  moveNodes as applyMoveNodes,
-} from "@/lib/workspace/move";
 import { untitledName } from "@/lib/workspace/request-name";
 import {
   duplicateNode as applyDuplicate,
   collectRequestIds,
-  containsId,
-  insertNode,
-  removeNode,
   renameNode,
 } from "@/lib/workspace/tree-edit";
-import { findNode, locateNode } from "@/lib/workspace/tree-locate";
 
 type CreateRequestNodeOptions = {
   target?: MoveTarget;

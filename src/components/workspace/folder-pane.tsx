@@ -1,4 +1,5 @@
 import {
+  findNode,
   Tabs,
   TabsContent,
   TabsList,
@@ -27,7 +28,6 @@ import {
   resolveConfig,
   resolveProcessEnv,
 } from "@/lib/workspace/resolve";
-import { findNode } from "@/lib/workspace/tree-locate";
 import { updateNodeConfig } from "@/lib/workspace/update-config";
 import { updateFolderDotenv } from "@/lib/workspace/update-folder-dotenv";
 

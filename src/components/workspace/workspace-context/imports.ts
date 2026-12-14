@@ -1,3 +1,4 @@
+import { insertNode } from "@pziel/pureui";
 import { toast } from "sonner";
 import type { PersistApi } from "@/components/workspace/workspace-context/persist";
 import type { SelectionApi } from "@/components/workspace/workspace-context/selection";
@@ -16,7 +17,7 @@ import {
   postmanToTree,
 } from "@/lib/postman/postman-to-tree";
 import { mergeDotenv } from "@/lib/workspace/environment";
-import { collectRequestIds, insertNode } from "@/lib/workspace/tree-edit";
+import { collectRequestIds } from "@/lib/workspace/tree-edit";
 
 export type ImportsApi = {
   importCurl: (text: string) => CurlParseResult;

@@ -1,3 +1,4 @@
+import { insertNode } from "@pziel/pureui";
 import { toast } from "sonner";
 import type { PersistApi } from "@/components/workspace/workspace-context/persist";
 import {
@@ -16,7 +17,6 @@ import type {
   KeyValue,
   RequestNode,
 } from "@/lib/workspace/model";
-import { insertNode } from "@/lib/workspace/tree-edit";
 import {
   type RequestPatch,
   updateRequest,

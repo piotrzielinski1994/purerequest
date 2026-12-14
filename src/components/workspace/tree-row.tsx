@@ -6,6 +6,8 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
   cn,
+  emptyZoneId,
+  findNode,
   useTreeDnd,
   useTreeNav,
 } from "@pziel/pureui";
@@ -15,7 +17,6 @@ import { METHOD_COLOR } from "@/components/workspace/method-color";
 import { openContextMenuOnKey } from "@/components/workspace/tree-nav";
 import { useWorkspace } from "@/components/workspace/workspace-context";
 import type { FolderNode, RequestNode, TreeNode } from "@/lib/workspace/model";
-import { emptyZoneId, findNode } from "@/lib/workspace/tree-locate";
 
 function useRowDnd(id: string) {
   const {

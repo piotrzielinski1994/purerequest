@@ -21,6 +21,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
   cn,
+  findNode,
   useIsPaneDimmed,
 } from "@pziel/pureui";
 import { Folder, Plus, Settings, X } from "lucide-react";
@@ -36,7 +37,6 @@ import { useWorkspace } from "@/components/workspace/workspace-context";
 import { useShortcutOverrides } from "@/lib/settings/settings-context";
 import { resolveShortcuts } from "@/lib/shortcuts/resolve";
 import type { TreeNode } from "@/lib/workspace/model";
-import { findNode } from "@/lib/workspace/tree-locate";
 
 function editorTabLabel(
   editTarget: NonNullable<ReturnType<typeof useWorkspace>["editTarget"]>,

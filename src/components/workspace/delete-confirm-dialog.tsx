@@ -6,10 +6,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  findNode,
 } from "@pziel/pureui";
 import { useWorkspace } from "@/components/workspace/workspace-context";
 import { countDescendants } from "@/lib/workspace/tree-edit";
-import { findNode } from "@/lib/workspace/tree-locate";
 
 export function DeleteConfirmDialog() {
   const { pendingDelete, tree, confirmPendingDelete, cancelPendingDelete } =

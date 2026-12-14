@@ -1,3 +1,4 @@
+import { insertNode } from "@pziel/pureui";
 import type { PersistApi } from "@/components/workspace/workspace-context/persist";
 import type { TabsApi } from "@/components/workspace/workspace-context/tabs";
 import {
@@ -5,7 +6,6 @@ import {
   type WorkspaceInternals,
 } from "@/components/workspace/workspace-context/types";
 import type { RequestNode } from "@/lib/workspace/model";
-import { insertNode } from "@/lib/workspace/tree-edit";
 import {
   type RequestPatch,
   updateRequest,

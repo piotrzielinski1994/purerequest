@@ -1,3 +1,4 @@
+import { findNode } from "@pziel/pureui";
 import { describe, expect, it } from "vitest";
 import type {
   ConfigScope,
@@ -13,14 +14,10 @@ import { emptyBody, emptyParams } from "@/lib/workspace/model";
 // Mirrors update-request.test.ts / move.test.ts (pure-layer style).
 import {
   collectRequestIds,
-  containsId,
   countDescendants,
   duplicateNode,
-  insertNode,
-  removeNode,
   renameNode,
 } from "@/lib/workspace/tree-edit";
-import { findNode } from "@/lib/workspace/tree-locate";
 
 const request = (
   id: string,
@@ -393,78 +390,5 @@ describe("countDescendants", () => {
   // behavior: a request has no descendants.
   it("should return 0 for a request node", () => {
     expect(countDescendants(request("solo"))).toBe(0);
-  });
-});
-
-describe("findNode / containsId", () => {
-  // behavior: findNode reaches a deeply nested node.
-  it("should return a nested node if found", () => {
-    const tree: TreeNode[] = [
-      folder("root", [folder("mid", [request("deep")])]),
-    ];
-
-    expect(findNode(tree, "deep")?.id).toBe("deep");
-  });
-
-  // behavior: findNode returns null for a missing id.
-  it("should return null if the id is missing", () => {
-    expect(findNode([request("r1")], "missing")).toBeNull();
-  });
-
-  // behavior: containsId is true for the node itself and its descendants.
-  it("should report a node as containing its own id and a descendant id", () => {
-    const node = folder("root", [folder("mid", [request("deep")])]);
-
-    expect(containsId(node, "root")).toBe(true);
-    expect(containsId(node, "deep")).toBe(true);
-    expect(containsId(node, "absent")).toBe(false);
-  });
-});
-
-describe("insertNode / removeNode parity", () => {
-  // behavior: insertNode at root places the node at the given index.
-  it("should insert a node at the given root index", () => {
-    const tree: TreeNode[] = [request("a"), request("b")];
-
-    const result = insertNode(tree, null, 1, request("x"));
-
-    expect(ids(result)).toEqual(["a", "x", "b"]);
-  });
-
-  // behavior: insertNode into a folder appends at the given child index.
-  it("should insert a node into a folder at the given child index", () => {
-    const tree: TreeNode[] = [folder("f1", [request("c1")])];
-
-    const result = insertNode(tree, "f1", 1, request("x"));
-
-    expect(ids(findFolder(result, "f1").children)).toEqual(["c1", "x"]);
-  });
-
-  // behavior: insertNode clamps an out-of-range index to the end.
-  it("should clamp an out-of-range index to the end", () => {
-    const tree: TreeNode[] = [request("a")];
-
-    const result = insertNode(tree, null, 99, request("x"));
-
-    expect(ids(result)).toEqual(["a", "x"]);
-  });
-
-  // behavior: removeNode drops the matching node, recursing folders.
-  it("should remove a nested node from its parent", () => {
-    const tree: TreeNode[] = [folder("f1", [request("c1"), request("c2")])];
-
-    const result = removeNode(tree, "c1");
-
-    expect(ids(findFolder(result, "f1").children)).toEqual(["c2"]);
-  });
-
-  // behavior: insert-then-remove returns a value-equal tree (round-trip parity).
-  it("should round-trip insert then remove back to the original", () => {
-    const tree: TreeNode[] = [folder("f1", [request("c1")]), request("r1")];
-
-    const inserted = insertNode(tree, "f1", 0, request("x"));
-    const removed = removeNode(inserted, "x");
-
-    expect(removed).toEqual(tree);
   });
 });

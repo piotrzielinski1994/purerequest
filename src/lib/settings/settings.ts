@@ -1,4 +1,7 @@
-import type { SettingsStore as GenericSettingsStore } from "@pziel/pureui";
+import type {
+  SettingsStore as GenericSettingsStore,
+  MoveTarget,
+} from "@pziel/pureui";
 
 import {
   SHORTCUT_ACTIONS,
@@ -6,7 +9,6 @@ import {
 } from "@/lib/shortcuts/registry";
 import { safeNormalize } from "@/lib/shortcuts/resolve";
 import type { RequestNode } from "@/lib/workspace/model";
-import type { MoveTarget } from "@/lib/workspace/move";
 import { mergePanes, type PanesState } from "@/lib/workspace/pane-state";
 
 // A session "new request" tab kept in app settings (NOT the workspace on disk) so

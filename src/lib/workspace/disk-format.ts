@@ -1,4 +1,4 @@
-import { slugify, uniqueSlug } from "@pziel/pureui";
+import { type ReconcileRules, slugify, uniqueSlug } from "@pziel/pureui";
 import { bodyToDisk, legacyStoredToBody } from "@/lib/workspace/body-codec";
 import type {
   BodyMode,
@@ -14,6 +14,12 @@ import type {
 } from "@/lib/workspace/model";
 
 export type FileMap = Record<string, string>;
+
+export const WORKSPACE_FILE_RULES: ReconcileRules = {
+  managedFile:
+    /(?:^|\/)folder\.json$|\.req\.json$|^purerequest\.workspace\.json$/,
+  dotenv: "user-owned",
+};
 
 export type DeserializeResult =
   | { ok: true; tree: TreeNode[]; skipped: string[] }

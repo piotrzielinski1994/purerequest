@@ -1,4 +1,4 @@
-import { slugify } from "@pziel/pureui";
+import { findNode, slugify } from "@pziel/pureui";
 import { toast } from "sonner";
 import type { WorkspaceInternals } from "@/components/workspace/workspace-context/types";
 import {
@@ -20,7 +20,6 @@ import {
 } from "@/lib/postman/tree-to-postman";
 import type { TreeNode } from "@/lib/workspace/model";
 import { collectRequestIds } from "@/lib/workspace/tree-edit";
-import { findNode } from "@/lib/workspace/tree-locate";
 
 export type ExportsApi = {
   exportBruno: (nodeId?: string) => void;

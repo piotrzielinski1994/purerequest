@@ -15,6 +15,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
   resolveFocusedPanel,
+  resolveFolderTarget,
   runPaneAction,
   stepLayout,
   themeToggleMessage,
@@ -44,7 +45,6 @@ import { useEffectiveShortcuts } from "@/lib/shortcuts/use-effective-shortcuts";
 import { toggleFullscreen } from "@/lib/window/toggle-fullscreen";
 import { useWindowController } from "@/lib/window/window-controller-context";
 import { buildQuickOpenEntries } from "@/lib/workspace/quick-open";
-import { resolveFolderTarget } from "@/lib/workspace/tree-select";
 
 // Open the find panel on a snapshotted CodeMirror view. Find has no global toggle - each
 // editor owns its own Cmd+F (CM keymap) - so the palette can't just re-fire the keystroke:

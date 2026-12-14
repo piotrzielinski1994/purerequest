@@ -1,11 +1,14 @@
 import {
+  createDialogFolderPicker,
   createNoopFolderPicker,
   createNoopLogStream,
   createPluginLogStream,
   type FolderPicker,
+  type WorkspaceFs,
 } from "@pziel/pureui";
 import { createRoute } from "@tanstack/react-router";
 import { isTauri } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
 import { attachLogger } from "@tauri-apps/plugin-log";
 import { useState } from "react";
 import { WorkspaceLoader } from "@/components/workspace/workspace-loader";
@@ -49,9 +52,7 @@ import {
   DEMO_WORKSPACE_PATH,
   demoFiles,
 } from "@/lib/workspace/demo-seed";
-import type { WorkspaceFs } from "@/lib/workspace/fs";
 import { createInMemoryWorkspaceFs } from "@/lib/workspace/in-memory-fs";
-import { createTauriFolderPicker } from "@/lib/workspace/tauri-folder-picker";
 import { createTauriWorkspaceFs } from "@/lib/workspace/tauri-fs";
 import { rootRoute } from "@/routes/__root";
 
@@ -83,7 +84,7 @@ function createAdapters(): Adapters {
   }
   return {
     fs: createTauriWorkspaceFs(),
-    picker: createTauriFolderPicker(),
+    picker: createDialogFolderPicker(open),
     reader: createTauriBrunoReader(),
     postmanReader: createTauriPostmanReader(),
     openapiReader: createTauriOpenapiReader(),

@@ -1,11 +1,15 @@
-import type { PaneDirection, SplitOrientation } from "@pziel/pureui";
+import type {
+  MoveTarget,
+  PaneDirection,
+  SplitOrientation,
+  WriteResult,
+} from "@pziel/pureui";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { GroupImperativeHandle } from "react-resizable-panels";
 import type { HttpClient, HttpRequest, ResponseState } from "@/lib/http/model";
 import type { ScriptRunner } from "@/lib/scripts/model";
 import type { DraftTab, PanelGroupKey } from "@/lib/settings/settings";
 import type { ProcessEnv } from "@/lib/workspace/environment";
-import type { WriteResult } from "@/lib/workspace/fs";
 import type {
   BodyMode,
   ConfigScope,
@@ -15,7 +19,6 @@ import type {
   RequestNode,
   TreeNode,
 } from "@/lib/workspace/model";
-import type { MoveTarget } from "@/lib/workspace/move";
 import type { EffectiveConfig } from "@/lib/workspace/resolve";
 import type { RequestPatch } from "@/lib/workspace/update-request";
 

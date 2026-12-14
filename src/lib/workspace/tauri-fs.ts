@@ -1,4 +1,12 @@
-import { toResult } from "@pziel/pureui";
+import {
+  emptyDirsAfterRemoval,
+  parentDir,
+  planReconcile,
+  type ReadResult,
+  toResult,
+  type WorkspaceFs,
+  type WriteResult,
+} from "@pziel/pureui";
 import { invoke } from "@tauri-apps/api/core";
 import {
   mkdir,
@@ -7,13 +15,10 @@ import {
   remove,
   writeTextFile,
 } from "@tauri-apps/plugin-fs";
-import type { FileMap } from "@/lib/workspace/disk-format";
-import type { ReadResult, WorkspaceFs, WriteResult } from "@/lib/workspace/fs";
 import {
-  emptyDirsAfterRemoval,
-  parentDir,
-  planReconcile,
-} from "@/lib/workspace/reconcile";
+  type FileMap,
+  WORKSPACE_FILE_RULES,
+} from "@/lib/workspace/disk-format";
 
 const MANAGED_FILE =
   /(?:^|\/)folder\.json$|\.req\.json$|^purerequest\.workspace\.json$/;
@@ -95,7 +100,7 @@ export function createTauriWorkspaceFs(): WorkspaceFs {
       } else {
         await toResult(collect(rootPath, "", current));
       }
-      const plan = planReconcile(current, files);
+      const plan = planReconcile(current, files, WORKSPACE_FILE_RULES);
       const written = await toResult(
         (async (): Promise<void> => {
           // Ensure the workspace root itself exists: a root-level file (the

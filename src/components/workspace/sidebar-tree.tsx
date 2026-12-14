@@ -19,6 +19,14 @@ import {
   cn,
   type DropIndicator,
   dragOverlayLabel,
+  dropTarget,
+  findNode,
+  flattenSelectable,
+  locateNode,
+  parseEmptyZoneId,
+  projectDropPosition,
+  ROOT_ZONE_ID,
+  rawDropTarget,
   ScrollArea,
   TreeDndProvider,
   TreeNavProvider,
@@ -30,16 +38,6 @@ import { useWorkspace } from "@/components/workspace/workspace-context";
 import { useShortcutOverrides } from "@/lib/settings/settings-context";
 import { resolveShortcuts } from "@/lib/shortcuts/resolve";
 import { resolveTreeKey } from "@/lib/workspace/tree-keyboard";
-import {
-  dropTarget,
-  findNode,
-  locateNode,
-  parseEmptyZoneId,
-  projectDropPosition,
-  ROOT_ZONE_ID,
-  rawDropTarget,
-} from "@/lib/workspace/tree-locate";
-import { flattenSelectable } from "@/lib/workspace/tree-select";
 
 // The drop target filling the empty space under the last row. During a drag it
 // accepts a drop that means "move to the end of the workspace root" - the escape

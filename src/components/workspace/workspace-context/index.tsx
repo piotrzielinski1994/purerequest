@@ -1,7 +1,9 @@
 import type { LogLine, LogStream } from "@pziel/pureui";
 import {
+  findNode,
   focusedPane,
   focusPane as focusPaneIn,
+  type MoveTarget,
   type PaneDirection,
   paneCount,
   paneIds,
@@ -14,6 +16,7 @@ import {
   splitPane as splitPaneIn,
   updatePane,
   useLogStream,
+  type WriteResult,
 } from "@pziel/pureui";
 import {
   createContext,
@@ -75,9 +78,7 @@ import { createFakeScriptRunner } from "@/lib/scripts/fake-runner";
 import type { ScriptRunner } from "@/lib/scripts/model";
 import type { DraftTab, PanelGroupKey } from "@/lib/settings/settings";
 import { parseDotenv } from "@/lib/workspace/environment";
-import type { WriteResult } from "@/lib/workspace/fs";
 import type { RequestNode, TreeNode } from "@/lib/workspace/model";
-import type { MoveTarget } from "@/lib/workspace/move";
 import {
   DEFAULT_PANE_STATE,
   type PanesState,
@@ -89,7 +90,6 @@ import {
   resolveConfig,
   resolveProcessEnv,
 } from "@/lib/workspace/resolve";
-import { findNode } from "@/lib/workspace/tree-locate";
 
 export type {
   ActiveEditor,

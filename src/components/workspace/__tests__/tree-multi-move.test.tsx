@@ -1,3 +1,4 @@
+import { locateNode, type WriteResult } from "@pziel/pureui";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -6,9 +7,7 @@ import {
   useWorkspace,
   WorkspaceProvider,
 } from "@/components/workspace/workspace-context";
-import type { WriteResult } from "@/lib/workspace/fs";
 import type { TreeNode } from "@/lib/workspace/model";
-import { locateNode } from "@/lib/workspace/tree-locate";
 import { fixtureTree } from "./fixtures";
 
 // Drives moveNodes through the context (the multi-drag path) and reads both moved

@@ -1,9 +1,12 @@
+import {
+  findNode,
+  flattenSelectable,
+  locateNode,
+  type MoveTarget,
+} from "@pziel/pureui";
 import { type Hotkey, matchesKeyboardEvent } from "@tanstack/hotkeys";
 import type { ShortcutActionId } from "@/lib/shortcuts/registry";
 import type { TreeNode } from "@/lib/workspace/model";
-import type { MoveTarget } from "@/lib/workspace/move";
-import { findNode, locateNode } from "@/lib/workspace/tree-locate";
-import { flattenSelectable } from "@/lib/workspace/tree-select";
 
 export type TreeKeyCommand =
   | { type: "focus"; id: string }

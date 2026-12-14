@@ -1,3 +1,4 @@
+import type { MoveTarget } from "@pziel/pureui";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -8,7 +9,6 @@ import {
   WorkspaceProvider,
 } from "@/components/workspace/workspace-context";
 import type { RequestNode, TreeNode } from "@/lib/workspace/model";
-import type { MoveTarget } from "@/lib/workspace/move";
 import { fixtureTree } from "./fixtures";
 
 const log = vi.hoisted(() => ({
