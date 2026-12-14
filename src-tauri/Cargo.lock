@@ -3060,11 +3060,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "pure-delta-update"
+version = "0.1.0"
+source = "git+https://github.com/piotrzielinski1994/pureui?tag=pure-delta-update-v0.1.0#fb02c6193f25a29cf2a54bb1e10b1213b86ba4b7"
+dependencies = [
+ "base64 0.22.1",
+ "log",
+ "minisign-verify",
+ "qbsdiff",
+ "reqwest 0.13.4",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tauri",
+ "tauri-plugin-updater",
+ "tokio",
+]
+
+[[package]]
 name = "purerequest"
 version = "0.1.2"
 dependencies = [
  "aes",
- "base64 0.22.1",
  "brotli",
  "bytes",
  "chacha20",
@@ -3076,9 +3094,8 @@ dependencies = [
  "hyper",
  "hyper-util",
  "log",
- "minisign-verify",
  "pcap",
- "qbsdiff",
+ "pure-delta-update",
  "quinn",
  "rcgen",
  "reqwest 0.12.28",
@@ -3087,7 +3104,6 @@ dependencies = [
  "rustls-pki-types",
  "serde",
  "serde_json",
- "sha2",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
@@ -3097,7 +3113,6 @@ dependencies = [
  "tauri-plugin-process",
  "tauri-plugin-store",
  "tauri-plugin-updater",
- "tempfile",
  "tokio",
  "tokio-rustls",
  "tokio-util",

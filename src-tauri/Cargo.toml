@@ -28,6 +28,7 @@ tauri-plugin-store = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }
+pure-delta-update = { git = "https://github.com/piotrzielinski1994/pureui", tag = "pure-delta-update-v0.1.0" }
 tauri-plugin-process = "2"
 tauri-plugin-log = "2.9"
 log = "0.4"
@@ -57,13 +58,8 @@ h3-quinn = "0.0.10"
 aes = "0.9.1"
 ring = "0.17.14"
 chacha20 = "0.10.1"
-qbsdiff = "1"
-sha2 = "0.10"
-minisign-verify = "0.2"
-base64 = "0.22"
 
 [dev-dependencies]
 wiremock = "0.6"
 rcgen = "0.13"
 flate2 = "1"
-tempfile = "3"
