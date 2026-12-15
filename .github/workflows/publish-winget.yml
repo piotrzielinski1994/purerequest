@@ -11,12 +11,8 @@ on:
 
 jobs:
   publish-winget:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Submit manifest to winget-pkgs
-        uses: vedantmgoyal9/winget-releaser@v2
-        with:
-          identifier: pzielinski.purerequest
-          installers-regex: '_x64-setup\.exe$'
-          release-tag: ${{ github.event.release.tag_name || github.event.inputs.tag }}
-          token: ${{ secrets.WINGET_TOKEN }}
+    uses: piotrzielinski1994/pureui/.github/workflows/tauri-publish-winget.yml@main
+    with:
+      tag: ${{ github.event.release.tag_name || inputs.tag }}
+      identifier: pzielinski.purerequest
+    secrets: inherit
