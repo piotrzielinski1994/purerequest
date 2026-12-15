@@ -1,7 +1,7 @@
+import { installBrowserDefaultGuards } from "@pziel/pureui";
 import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
-import { installContextMenuSuppressor } from "@/app/suppress-native-context-menu";
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -11,9 +11,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       }),
   );
 
-  // Kill the WebView's native right-click menu everywhere; Radix menus are
-  // unaffected (they open via their own trigger handler).
-  useEffect(() => installContextMenuSuppressor(document), []);
+  useEffect(() => installBrowserDefaultGuards(window), []);
 
   return (
     <QueryClientProvider client={queryClient}>

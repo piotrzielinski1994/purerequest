@@ -19,6 +19,7 @@ Briefing for Claude Code. Read [README.md](README.md) first - setup, commands, r
 ## UI / design
 
 - Read [docs/design.md](docs/design.md) before any UI change - it's the visual contract (shared with the `purequery` repo). Key rule: **no rounded corners anywhere** (`--radius` and every `--radius-*` pinned to `0rem` in `index.css`); don't raise them or add `rounded-full`/`rounded-xs`/`rounded-[..]` (token-based `rounded-{sm,md,lg}` are tolerated since they resolve to 0, but prefer stripping). Status dots are the one exception (a `size-2` filled circle). Inputs carry the autofill opt-out attrs (see `ui/input.tsx`).
+- **Browser default guards**: `installBrowserDefaultGuards(window)` from `@pziel/pureui` is mounted once in [src/app/providers.tsx](src/app/providers.tsx). It calls `preventDefault` (never `stopPropagation`) on `contextmenu` and on the reserved Cmd/Ctrl slice (`r = + - _ 0 f g p s u`), so the webview never reloads/zooms/prints/saves/view-sources or opens native find, while app hotkeys on a reserved combo (`Mod+S`, `Mod+P`, `Mod+0`, `Mod+F` in an editor) keep firing.
 
 ## Content panes
 
