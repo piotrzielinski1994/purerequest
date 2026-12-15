@@ -2,7 +2,6 @@ import { openSearchPanel } from "@codemirror/search";
 import { EditorView } from "@codemirror/view";
 import {
   CommandPalette,
-  cycleThemeMode,
   type FolderPicker,
   isPaneActionId,
   PANE_ACTION_IDS,
@@ -18,7 +17,6 @@ import {
   resolveFolderTarget,
   runPaneAction,
   stepLayout,
-  themeToggleMessage,
   useActionHotkeys,
   useWindowController,
 } from "@pziel/pureui";
@@ -43,6 +41,7 @@ import {
   type ShortcutActionId,
 } from "@/lib/shortcuts/registry";
 import { useEffectiveShortcuts } from "@/lib/shortcuts/use-effective-shortcuts";
+import { useThemeToggle } from "@/lib/theme/theme-context";
 import { toggleFullscreen } from "@/lib/window/toggle-fullscreen";
 import { buildQuickOpenEntries } from "@/lib/workspace/quick-open";
 
@@ -78,7 +77,6 @@ export function Main({
     saveConsoleHidden,
     saveSidebarHidden,
     saveWorkspacePath,
-    saveThemeMode,
   } = useSettings();
   const windowController = useWindowController();
   const {
@@ -128,15 +126,7 @@ export function Main({
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [isQuickOpenOpen, setIsQuickOpenOpen] = useState(false);
 
-  const toggleTheme = () => {
-    const next = cycleThemeMode(settings.theme.mode);
-    saveThemeMode(next);
-    const prefersDark =
-      typeof window !== "undefined" &&
-      !!window.matchMedia &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches;
-    toast(themeToggleMessage(next, prefersDark));
-  };
+  const toggleTheme = useThemeToggle();
 
   const stepRequest = (delta: number) => {
     if (activeRequestId === null) {

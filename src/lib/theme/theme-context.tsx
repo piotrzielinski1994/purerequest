@@ -7,8 +7,10 @@ import {
   type ThemeContextValue,
   useTheme as useBaseTheme,
   useThemeOptional as useBaseThemeOptional,
+  useThemeToggle as useBaseThemeToggle,
 } from "@pziel/pureui";
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 import type { ThemeColors } from "@/lib/settings/settings";
 import { useSettings } from "@/lib/settings/settings-context";
 
@@ -42,4 +44,8 @@ export function useTheme(): ThemeContextValue<ThemeColors> {
 
 export function useThemeOptional(): ThemeContextValue<ThemeColors> | null {
   return useBaseThemeOptional<ThemeColors>();
+}
+
+export function useThemeToggle(): () => void {
+  return useBaseThemeToggle(toast);
 }
