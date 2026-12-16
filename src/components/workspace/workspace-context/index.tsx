@@ -66,6 +66,7 @@ import {
 import { createFakeHttpClient } from "@/lib/http/fake-client";
 import type { HttpClient, ResponseState } from "@/lib/http/model";
 import { log } from "@/lib/logging/log";
+import { setLogRedactions } from "@/lib/logging/redact";
 import {
   createNoopOpenapiWriter,
   type OpenapiExportWriter,
@@ -77,7 +78,7 @@ import {
 import { createFakeScriptRunner } from "@/lib/scripts/fake-runner";
 import type { ScriptRunner } from "@/lib/scripts/model";
 import type { DraftTab, PanelGroupKey } from "@/lib/settings/settings";
-import { parseDotenv } from "@/lib/workspace/environment";
+import { envValues, parseDotenv } from "@/lib/workspace/environment";
 import type { RequestNode, TreeNode } from "@/lib/workspace/model";
 import {
   DEFAULT_PANE_STATE,
@@ -239,6 +240,13 @@ export function WorkspaceProvider({
       ? initialProcessEnv
       : parseDotenv(initialEnvText),
   );
+  const redactionKey = useMemo(
+    () => envValues(tree, envText).join("\n"),
+    [tree, envText],
+  );
+  useEffect(() => {
+    setLogRedactions(redactionKey.split("\n"));
+  }, [redactionKey]);
   // The open folder config editor. `isActive` = whether it is the focused view, mirroring the
   // Settings open-vs-active split: activating a request/settings tab deactivates the editor but
   // KEEPS its tab open (tabs never self-close); only an explicit close clears `target`. It

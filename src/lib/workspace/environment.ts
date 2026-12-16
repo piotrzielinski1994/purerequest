@@ -69,3 +69,18 @@ export function parseDotenv(raw: string): ProcessEnv {
     }),
   );
 }
+
+export function envValues(
+  tree: readonly TreeNode[],
+  rootText: string,
+): string[] {
+  const folderTexts = (nodes: readonly TreeNode[]): string[] =>
+    nodes.flatMap((node) =>
+      node.kind === "folder"
+        ? [node.dotenv ?? "", ...folderTexts(node.children)]
+        : [],
+    );
+  return [rootText, ...folderTexts(tree)].flatMap((text) =>
+    Object.values(parseDotenv(text)),
+  );
+}

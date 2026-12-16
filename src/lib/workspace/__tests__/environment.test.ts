@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  envValues,
   listEnvironmentNames,
   mergeDotenv,
   parseDotenv,
@@ -236,5 +237,35 @@ describe("mergeDotenv", () => {
     const out = mergeDotenv("", "A=1\nB=2");
 
     expect(parseDotenv(out)).toEqual({ A: "1", B: "2" });
+  });
+});
+
+describe("envValues", () => {
+  // AC-006, TC-004 - behavior: root values first, then every folder .env depth-first.
+  it("should list the root .env values then every folder .env value depth-first if folders hold a dotenv", () => {
+    const nested: FolderNode = {
+      ...folder("v2", "v2", {}, [request("req-v2", "Req v2", {})]),
+      dotenv: "K=nested-value\n# a comment line\nEMPTY=",
+    };
+    const api: FolderNode = {
+      ...folder("api", "api", {}, [request("req-api", "Req api", {}), nested]),
+      dotenv: "TOKEN=folder-value",
+    };
+
+    expect(envValues([api], "R=root-value")).toEqual([
+      "root-value",
+      "folder-value",
+      "nested-value",
+      "",
+    ]);
+  });
+
+  // AC-006, TC-004 - behavior: nothing to register.
+  it("should return an empty list if no folder holds a dotenv and the root .env is empty", () => {
+    const tree: TreeNode[] = [
+      folder("api", "api", {}, [request("req-api", "Req api", {})]),
+    ];
+
+    expect(envValues(tree, "")).toEqual([]);
   });
 });
