@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const logMessage = vi.hoisted(() => vi.fn());
+const invoke = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/logging/tauri-log-sink", () => ({ logMessage }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
 type TauriWindow = Window & { __TAURI_INTERNALS__?: unknown };
 
@@ -22,8 +22,8 @@ function setBridge(present: boolean) {
 }
 
 beforeEach(() => {
-  logMessage.mockReset();
-  logMessage.mockResolvedValue(undefined);
+  invoke.mockReset();
+  invoke.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -39,8 +39,11 @@ describe("log facade with the Tauri bridge (AC-001, AC-016)", () => {
 
     log.info("[tree] created name=a");
 
-    expect(logMessage).toHaveBeenCalledTimes(1);
-    expect(logMessage).toHaveBeenCalledWith("info", "[tree] created name=a");
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(invoke).toHaveBeenCalledWith("log_message", {
+      level: "info",
+      message: "[tree] created name=a",
+    });
   });
 
   // AC-001, TC-002 - side-effect-contract: error goes out at error, no other level.
@@ -50,11 +53,11 @@ describe("log facade with the Tauri bridge (AC-001, AC-016)", () => {
 
     log.error("[http] send failed reason=x");
 
-    expect(logMessage).toHaveBeenCalledTimes(1);
-    expect(logMessage).toHaveBeenCalledWith(
-      "error",
-      "[http] send failed reason=x",
-    );
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(invoke).toHaveBeenCalledWith("log_message", {
+      level: "error",
+      message: "[http] send failed reason=x",
+    });
   });
 
   // AC-016 - side-effect-contract: debug lines are forwarded, not dropped.
@@ -64,7 +67,24 @@ describe("log facade with the Tauri bridge (AC-001, AC-016)", () => {
 
     log.debug("[app] probe");
 
-    expect(logMessage).toHaveBeenCalledWith("debug", "[app] probe");
+    expect(invoke).toHaveBeenCalledWith("log_message", {
+      level: "debug",
+      message: "[app] probe",
+    });
+  });
+
+  // R12 AC-014, TC-016 - side-effect-contract: trace keeps its own level on the native log.
+  it("should send a trace line at trace level to the native log if the bridge is present", async () => {
+    setBridge(true);
+    const log = await loadLog();
+
+    log.trace("x");
+
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(invoke).toHaveBeenCalledWith("log_message", {
+      level: "trace",
+      message: "x",
+    });
   });
 });
 
@@ -78,7 +98,7 @@ describe("log facade without a Tauri host (AC-002)", () => {
     expect(() => log.info("[tabs] closed count=2")).not.toThrow();
 
     expect(info).toHaveBeenCalledWith("[tabs] closed count=2");
-    expect(logMessage).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalled();
   });
 
   // AC-002, TC-005 - side-effect-contract: trace maps to console.debug.
@@ -92,7 +112,7 @@ describe("log facade without a Tauri host (AC-002)", () => {
 
     expect(debug).toHaveBeenCalledWith("x");
     expect(trace).not.toHaveBeenCalled();
-    expect(logMessage).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalled();
   });
 });
 
@@ -100,9 +120,7 @@ describe("log facade transport failures (AC-003)", () => {
   // AC-003, TC-006 - behavior: a rejected write returns normally, no unhandled rejection.
   it("should return normally without an unhandled rejection if the native write rejects", async () => {
     setBridge(true);
-    logMessage.mockImplementation(() =>
-      Promise.reject(new Error("plugin down")),
-    );
+    invoke.mockImplementation(() => Promise.reject(new Error("plugin down")));
     const unhandled: unknown[] = [];
     const onUnhandled = (reason: unknown) => {
       unhandled.push(reason);
@@ -114,7 +132,10 @@ describe("log facade transport failures (AC-003)", () => {
       expect(() => log.warn("x")).not.toThrow();
       await new Promise((resolve) => setTimeout(resolve, 20));
 
-      expect(logMessage).toHaveBeenCalledWith("warn", "x");
+      expect(invoke).toHaveBeenCalledWith("log_message", {
+        level: "warn",
+        message: "x",
+      });
       expect(unhandled).toEqual([]);
     } finally {
       process.off("unhandledRejection", onUnhandled);
@@ -124,12 +145,15 @@ describe("log facade transport failures (AC-003)", () => {
   // AC-003, TC-007 - behavior: a synchronous throw from the transport is swallowed.
   it("should not throw if the native write throws synchronously", async () => {
     setBridge(true);
-    logMessage.mockImplementation(() => {
+    invoke.mockImplementation(() => {
       throw new Error("plugin exploded");
     });
     const log = await loadLog();
 
     expect(() => log.info("x")).not.toThrow();
-    expect(logMessage).toHaveBeenCalledWith("info", "x");
+    expect(invoke).toHaveBeenCalledWith("log_message", {
+      level: "info",
+      message: "x",
+    });
   });
 });
