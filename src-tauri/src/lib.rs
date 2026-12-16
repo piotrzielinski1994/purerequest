@@ -17,6 +17,7 @@ mod quic_client;
 // dissector (later sub-task) is their production consumer, so they read as dead until then.
 mod quic_crypto;
 mod quic_dissect;
+mod redact;
 mod tap_client;
 #[cfg(test)]
 mod command_logging_tests;
@@ -462,6 +463,7 @@ pub fn run() {
             send_http_request,
             cancel_http_request,
             logging::log_message,
+            redact::set_log_redactions,
             read_workspace,
             delta_update::update_check,
             delta_update::update_install
