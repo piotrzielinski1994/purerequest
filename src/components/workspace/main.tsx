@@ -29,7 +29,10 @@ import { Content } from "@/components/workspace/content";
 import { CurlImportDialog } from "@/components/workspace/curl-import-dialog";
 import { DeleteConfirmDialog } from "@/components/workspace/delete-confirm-dialog";
 import { RequestQuickOpen } from "@/components/workspace/request-quick-open";
-import { useWorkspace } from "@/components/workspace/workspace-context";
+import {
+  useLogLines,
+  useWorkspace,
+} from "@/components/workspace/workspace-context";
 import type { PanelGroupHandle } from "@/components/workspace/workspace-context/types";
 import type { BrunoCollectionReader } from "@/lib/bruno/reader";
 import { log } from "@/lib/logging/log";
@@ -106,6 +109,10 @@ export function Main({
     beginRename,
     requestDeleteNode,
     sendRequest,
+    cancelRequest,
+    clearConsole,
+    addEnvironment,
+    deleteEnvironment,
     saveActive,
     openCodeGen,
     openCurlImport,
@@ -123,6 +130,7 @@ export function Main({
     closePane,
     focusPaneInDirection,
   } = useWorkspace();
+  const { clearLogLines } = useLogLines();
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [isQuickOpenOpen, setIsQuickOpenOpen] = useState(false);
 
@@ -216,6 +224,11 @@ export function Main({
   // The tree selection is the target for shortcut/palette ops; request-only ops
   // fall back to the active request tab.
   const targetNodeId = selectedNodeId ?? activeRequestId;
+
+  // A palette entry or shortcut that acts on the selection / active tab is a no-op
+  // when there is none; the skip still leaves a trace in the Logs.
+  const skipAction = (id: ShortcutActionId) =>
+    log.info(`[app] action skipped id=${id} reason=no-target`);
 
   const isEditableFocused = () => {
     const el = document.activeElement;
@@ -343,35 +356,65 @@ export function Main({
       }
     },
     "close-other-requests": () => {
-      if (activeRequestId !== null) {
-        requestCloseOthers(activeRequestId);
+      if (activeRequestId === null) {
+        skipAction("close-other-requests");
+        return;
       }
+      requestCloseOthers(activeRequestId);
     },
     "close-all-requests": () => requestCloseAll(),
     "new-request": () => newRequest(),
     "new-folder": () => newFolder(),
     "duplicate-node": () => {
-      if (targetNodeId !== null) {
-        duplicateNode(targetNodeId);
+      if (targetNodeId === null) {
+        skipAction("duplicate-node");
+        return;
       }
+      duplicateNode(targetNodeId);
     },
     "rename-node": () => {
-      if (targetNodeId !== null) {
-        beginRename(targetNodeId);
+      if (targetNodeId === null) {
+        skipAction("rename-node");
+        return;
       }
+      beginRename(targetNodeId);
     },
     "delete-node": () => {
-      if (isEditableFocused() || targetNodeId === null) {
+      if (isEditableFocused()) {
+        return;
+      }
+      if (targetNodeId === null) {
+        skipAction("delete-node");
         return;
       }
       requestDeleteNode(targetNodeId);
     },
+    "edit-node": () => {
+      if (targetNodeId === null) {
+        skipAction("edit-node");
+        return;
+      }
+      openConfigEditor(targetNodeId);
+    },
     "open-workspace": openWorkspace,
     "send-request": () => {
-      if (activeRequestId !== null) {
-        sendRequest(activeRequestId);
+      if (activeRequestId === null) {
+        skipAction("send-request");
+        return;
       }
+      sendRequest(activeRequestId);
     },
+    "cancel-request": () => {
+      if (activeRequestId === null) {
+        skipAction("cancel-request");
+        return;
+      }
+      cancelRequest(activeRequestId);
+    },
+    "clear-console": clearConsole,
+    "clear-logs": clearLogLines,
+    "add-environment": addEnvironment,
+    "delete-environment": deleteEnvironment,
     "save-active-editor": saveActive,
     "copy-as-code": openCodeGen,
     "import-curl": openCurlImport,

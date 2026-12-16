@@ -256,6 +256,7 @@ export function createSend(
 
   const cancelRequest = (id: string) => {
     if (responseStates.get(id)?.status !== "sending") {
+      log.info("[http] cancel skipped reason=not-sending");
       return;
     }
     log.info(

@@ -4,6 +4,8 @@ export type ShortcutActionId =
   | "open-settings"
   | "close-settings"
   | "toggle-console"
+  | "clear-console"
+  | "clear-logs"
   | "toggle-sidebar"
   | "focus-sidebar"
   | "focus-toggle-sidebar"
@@ -19,9 +21,13 @@ export type ShortcutActionId =
   | "duplicate-node"
   | "rename-node"
   | "delete-node"
+  | "edit-node"
   | "open-workspace"
   | "send-request"
+  | "cancel-request"
   | "save-active-editor"
+  | "add-environment"
+  | "delete-environment"
   | "copy-as-code"
   | "import-curl"
   | "import-bruno"
@@ -82,6 +88,18 @@ export const SHORTCUT_ACTIONS: readonly ShortcutAction[] = [
     name: "Toggle console",
     description: "Show or hide the console pane.",
     defaultHotkey: "Mod+J",
+  },
+  {
+    id: "clear-console",
+    name: "Clear console",
+    description: "Remove every line from the Console tab.",
+    defaultHotkey: "Mod+Alt+K",
+  },
+  {
+    id: "clear-logs",
+    name: "Clear logs",
+    description: "Remove every line from the Logs tab.",
+    defaultHotkey: "Mod+Alt+Shift+K",
   },
   {
     id: "toggle-sidebar",
@@ -176,6 +194,12 @@ export const SHORTCUT_ACTIONS: readonly ShortcutAction[] = [
     defaultHotkey: "Mod+Backspace",
   },
   {
+    id: "edit-node",
+    name: "Edit",
+    description: "Open the config editor of the selected request or folder.",
+    defaultHotkey: "F4",
+  },
+  {
     id: "open-workspace",
     name: "Open workspace",
     description: "Pick a workspace folder to load.",
@@ -188,10 +212,29 @@ export const SHORTCUT_ACTIONS: readonly ShortcutAction[] = [
     defaultHotkey: "Mod+Enter",
   },
   {
+    id: "cancel-request",
+    name: "Stop request",
+    description: "Abort the active request while it is sending.",
+    defaultHotkey: "Mod+.",
+  },
+  {
     id: "save-active-editor",
     name: "Save",
     description: "Save the active config or .env editor.",
     defaultHotkey: "Mod+S",
+  },
+  {
+    id: "add-environment",
+    name: "Add environment",
+    description: "Add an environment in the open folder editor's Env tab.",
+    defaultHotkey: "Mod+Shift+A",
+  },
+  {
+    id: "delete-environment",
+    name: "Delete environment",
+    description:
+      "Delete the picked environment in the open folder editor's Env tab.",
+    defaultHotkey: "Mod+Shift+Backspace",
   },
   {
     id: "copy-as-code",

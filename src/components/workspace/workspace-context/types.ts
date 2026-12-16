@@ -232,6 +232,13 @@ export type ActiveEditor = {
   // single tree write (no stale-tree clobber). Absent for the .env editor, which
   // writes `envText`, not the tree.
   commitToTree?: (tree: TreeNode[]) => TreeNode[];
+  // The folder editor's Env tab actions, or null while that tab is not mounted.
+  envActions?: () => EnvPanelActions | null;
+};
+
+export type EnvPanelActions = {
+  add: () => void;
+  remove: () => void;
 };
 
 export type PendingClose =
@@ -331,6 +338,8 @@ export type WorkspaceContextValue = {
   paramsReveal: ParamsReveal;
   registerActiveEditor: (editor: ActiveEditor | null) => void;
   saveActiveEditor: () => boolean;
+  addEnvironment: () => void;
+  deleteEnvironment: () => void;
   editorDirty: boolean;
   pendingClose: PendingClose;
   popupCanSave: boolean;

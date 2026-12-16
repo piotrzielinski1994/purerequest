@@ -17,7 +17,7 @@ import {
   TabsTrigger,
 } from "@pziel/pureui";
 import { CornerLeftUp, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { type RefObject, useEffect, useState } from "react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { AccentField } from "@/components/workspace/accent-field";
 import {
@@ -30,6 +30,8 @@ import {
   PANE_TABS_TRIGGER,
 } from "@/components/workspace/pane-tabs";
 import { ScriptEditor } from "@/components/workspace/script-editor";
+import type { EnvPanelActions } from "@/components/workspace/workspace-context/types";
+import { log } from "@/lib/logging/log";
 import type { ScriptStage } from "@/lib/scripts/model";
 import { parseDotenv } from "@/lib/workspace/environment";
 import type {
@@ -230,6 +232,7 @@ export function EnvPanel({
   reveal,
   onConfigChange,
   onDotenvChange,
+  actionsRef,
 }: {
   config: ConfigScope;
   dotenv: string;
@@ -242,6 +245,9 @@ export function EnvPanel({
   reveal: { nonce: number; view: "envs" | "dotenv"; env?: string } | null;
   onConfigChange: (config: ConfigScope) => void;
   onDotenvChange: (dotenv: string) => void;
+  // Filled with this panel's add/delete actions while mounted, so the palette and
+  // shortcuts run the same functions as the sub-bar buttons.
+  actionsRef?: RefObject<EnvPanelActions | null>;
 }) {
   const envList = config.environments ?? [];
   const findEnv = (name: string) => envList.find((env) => env.name === name);
@@ -317,6 +323,42 @@ export function EnvPanel({
     findEnv(name) === undefined ? (envOrigins?.[name] ?? null) : null;
   const inheritedFrom =
     activePicked !== null ? inheritedOrigin(activePicked) : null;
+
+  const openAddEnvironment = () => {
+    log.info("[env] add environment prompt");
+    setView("envs");
+    setIsAddOpen(true);
+  };
+
+  const requestDeleteEnvironment = () => {
+    if (activePicked === null || !isPickedDeletable) {
+      log.info("[env] delete environment skipped reason=not-deletable");
+      return;
+    }
+    log.info(
+      `[env] delete environment prompt name=${JSON.stringify(activePicked)}`,
+    );
+    setView("envs");
+    setPendingDeleteEnv(activePicked);
+  };
+
+  useEffect(() => {
+    if (!actionsRef) {
+      return;
+    }
+    actionsRef.current = {
+      add: openAddEnvironment,
+      remove: requestDeleteEnvironment,
+    };
+  });
+  useEffect(() => {
+    if (!actionsRef) {
+      return;
+    }
+    return () => {
+      actionsRef.current = null;
+    };
+  }, [actionsRef]);
 
   const envRows = activePicked ? (findEnv(activePicked)?.variables ?? []) : [];
 
@@ -404,7 +446,7 @@ export function EnvPanel({
             <button
               type="button"
               aria-label="Add environment"
-              onClick={() => setIsAddOpen(true)}
+              onClick={openAddEnvironment}
               className="flex h-full items-center border-0 border-r border-r-border px-3 text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <Plus className="size-4" />
@@ -413,7 +455,7 @@ export function EnvPanel({
               <button
                 type="button"
                 aria-label={`Delete environment ${activePicked}`}
-                onClick={() => setPendingDeleteEnv(activePicked)}
+                onClick={requestDeleteEnvironment}
                 className="flex h-full items-center border-0 border-r border-r-border px-3 text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 <Trash2 className="size-4" />

@@ -145,7 +145,7 @@ describe("command palette run actions", () => {
     await user.keyboard("{Control>}k{/Control}");
     const dialog = await screen.findByRole("dialog");
 
-    await user.type(within(dialog).getByRole("combobox"), "console");
+    await user.type(within(dialog).getByRole("combobox"), "toggle console");
     await within(dialog).findByText("Toggle console");
     await user.keyboard("{Enter}");
 

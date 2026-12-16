@@ -21,6 +21,7 @@ import {
   PANE_TABS_TRIGGER,
 } from "@/components/workspace/pane-tabs";
 import { useWorkspace } from "@/components/workspace/workspace-context";
+import type { EnvPanelActions } from "@/components/workspace/workspace-context/types";
 import type { ConfigScope } from "@/lib/workspace/model";
 import {
   environmentNamesForScope,
@@ -95,6 +96,7 @@ function FolderStructuredEditor({
   // doesn't re-run on every keystroke (and `saveFolder` is recreated each provider
   // render, so it's held in the ref too - keeping it out of the effect deps).
   const behaviorRef = useRef({ draft, dotenvDraft, saveFolder });
+  const envActionsRef = useRef<EnvPanelActions | null>(null);
   useEffect(() => {
     behaviorRef.current = { draft, dotenvDraft, saveFolder };
   });
@@ -119,6 +121,7 @@ function FolderStructuredEditor({
           id,
           behaviorRef.current.dotenvDraft,
         ),
+      envActions: () => envActionsRef.current,
     });
     return () => registerActiveEditor(null);
   }, [id, isDirty, isPaneFocused, registerActiveEditor]);
@@ -177,6 +180,7 @@ function FolderStructuredEditor({
           reveal={reveal}
           onConfigChange={setDraft}
           onDotenvChange={setDotenvDraft}
+          actionsRef={envActionsRef}
         />
       </TabsContent>
     </>

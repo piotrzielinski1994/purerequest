@@ -5,6 +5,7 @@ import {
   indexRequests,
   type WorkspaceInternals,
 } from "@/components/workspace/workspace-context/types";
+import { log } from "@/lib/logging/log";
 import type { RequestNode } from "@/lib/workspace/model";
 import {
   type RequestPatch,
@@ -15,6 +16,8 @@ export type EditorsApi = {
   openConfigEditor: (id: string) => void;
   requestCloseEditor: () => void;
   saveActiveEditor: () => boolean;
+  addEnvironment: () => void;
+  deleteEnvironment: () => void;
   confirmPendingClose: () => void;
   savePendingClose: () => void;
   cancelPendingClose: () => void;
@@ -51,6 +54,7 @@ export function createEditors(
   const { persistTree, closeRequest, closeAllRequests, closeOthers } = deps;
 
   const openConfigEditor = (id: string) => {
+    log.info(`[tabs] open editor id=${id}`);
     if (requestsById.has(id)) {
       setEditTarget(null);
       setIsEditorActive(false);
@@ -186,10 +190,23 @@ export function createEditors(
 
   const cancelPendingClose = () => setPendingClose(null);
 
+  const runEnvAction = (kind: "add" | "remove") => {
+    const actions = activeEditor?.envActions?.() ?? null;
+    if (actions === null) {
+      log.info(
+        `[env] ${kind === "add" ? "add" : "delete"} environment skipped reason=no-env-view`,
+      );
+      return;
+    }
+    actions[kind]();
+  };
+
   return {
     openConfigEditor,
     requestCloseEditor,
     saveActiveEditor,
+    addEnvironment: () => runEnvAction("add"),
+    deleteEnvironment: () => runEnvAction("remove"),
     confirmPendingClose,
     savePendingClose,
     cancelPendingClose,

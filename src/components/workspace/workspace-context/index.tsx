@@ -508,7 +508,10 @@ export function WorkspaceProvider({
       setLogLines((current) => [...current, parseLogLine(raw, level)]),
     [],
   );
-  const clearLogLines = useCallback(() => setLogLines([]), []);
+  const clearLogLines = useCallback(() => {
+    log.info(`[layout] clear logs lines=${logLines.length}`);
+    setLogLines([]);
+  }, [logLines.length]);
 
   useLogStream(logStream, appendLogLine);
 
@@ -966,6 +969,8 @@ export function WorkspaceProvider({
         openConfigEditor,
         requestCloseEditor,
         saveActiveEditor,
+        addEnvironment,
+        deleteEnvironment,
         confirmPendingClose,
         savePendingClose,
         cancelPendingClose,
@@ -988,7 +993,10 @@ export function WorkspaceProvider({
         isWorkspaceWritable,
         isLoading,
         consoleLines,
-        clearConsole: () => setConsoleLines([]),
+        clearConsole: () => {
+          log.info(`[layout] clear console lines=${consoleLines.length}`);
+          setConsoleLines([]);
+        },
         appendConsoleLine: (line: string) =>
           setConsoleLines((prev) => [...prev, line]),
         expandedFolderIds,
@@ -1049,6 +1057,8 @@ export function WorkspaceProvider({
         paramsReveal,
         registerActiveEditor,
         saveActiveEditor,
+        addEnvironment,
+        deleteEnvironment,
         saveActive,
         editorDirty,
         pendingClose,
