@@ -21,6 +21,11 @@ pub fn log_message(level: String, message: String) {
     pure_logging::log_message(&LOGGING, &level, &message);
 }
 
+#[tauri::command]
+pub async fn read_launch_log() -> Result<Vec<pure_logging::LogRecord>, String> {
+    pure_logging::read_launch_log(&LOGGING)
+}
+
 pub fn format_redactions(count: usize) -> String {
     format!("[app] log redactions set count={count}")
 }

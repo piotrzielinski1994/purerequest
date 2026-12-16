@@ -11,10 +11,10 @@ function dependenciesSection(manifest: string): string {
 
 describe("R2 purerequest uses the pure-logging crate", () => {
   // AC-008, TC-009 - structure: manifest pins the shared crate, drops chrono, keeps tauri-plugin-log
-  it("should depend on pure-logging at tag pure-logging-v0.1.0 without a direct chrono if the crate owns logging setup", () => {
+  it("should depend on pure-logging at tag pure-logging-v0.2.0 without a direct chrono if the crate owns logging setup", () => {
     const deps = dependenciesSection(readText("src-tauri/Cargo.toml"));
     expect(deps).toMatch(
-      /^pure-logging\s*=\s*\{[^}]*tag\s*=\s*"pure-logging-v0\.1\.0"/m,
+      /^pure-logging\s*=\s*\{[^}]*tag\s*=\s*"pure-logging-v0\.2\.0"/m,
     );
     expect(deps).not.toMatch(/^chrono\s*=/m);
     expect(deps).toMatch(/^tauri-plugin-log\s*=/m);

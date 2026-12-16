@@ -463,6 +463,7 @@ pub fn run() {
             send_http_request,
             cancel_http_request,
             logging::log_message,
+            logging::read_launch_log,
             redact::set_log_redactions,
             read_workspace,
             delta_update::update_check,

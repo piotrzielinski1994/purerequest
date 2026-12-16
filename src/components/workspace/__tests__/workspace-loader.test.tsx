@@ -1,8 +1,10 @@
+import type { LogStream } from "@pziel/pureui";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { WorkspaceLoader } from "@/components/workspace/workspace-loader";
+import { log } from "@/lib/logging/log";
 import type { OpenapiReader } from "@/lib/openapi/reader";
 import { createInMemorySettingsStore } from "@/lib/settings/in-memory-store";
 import { DEFAULT_SETTINGS } from "@/lib/settings/settings";
@@ -11,6 +13,7 @@ import { type FileMap, serialize } from "@/lib/workspace/disk-format";
 import { createInMemoryWorkspaceFs } from "@/lib/workspace/in-memory-fs";
 import type { TreeNode } from "@/lib/workspace/model";
 import { emptyBody, emptyParams } from "@/lib/workspace/model";
+import { createFileLogStream } from "@/test/file-log-stream";
 
 const sampleTree: TreeNode[] = [
   {
@@ -37,6 +40,7 @@ function renderLoader(
   workspacePath: string | undefined,
   workspaces = {},
   extraSettings: Partial<typeof DEFAULT_SETTINGS> = {},
+  logStream?: LogStream,
 ) {
   const settingsStore = createInMemorySettingsStore({
     ...DEFAULT_SETTINGS,
@@ -47,7 +51,7 @@ function renderLoader(
   const fs = createInMemoryWorkspaceFs(workspaces);
   return render(
     <SettingsProvider store={settingsStore}>
-      <WorkspaceLoader fs={fs} />
+      <WorkspaceLoader fs={fs} logStream={logStream} />
     </SettingsProvider>,
   );
 }
@@ -79,6 +83,10 @@ const envTree: TreeNode[] = [
     ],
   },
 ];
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("WorkspaceLoader", () => {
   // AC-011, TC-007 - behavior
@@ -270,7 +278,11 @@ describe("WorkspaceLoader", () => {
       "broken.req.json": "{ not valid json",
     };
 
-    renderLoader("/ws/partial", { "/ws/partial": files });
+    const { stream, write } = createFileLogStream();
+    vi.spyOn(log, "info").mockImplementation((message) => write(message, 3));
+    vi.spyOn(log, "warn").mockImplementation((message) => write(message, 4));
+
+    renderLoader("/ws/partial", { "/ws/partial": files }, {}, stream);
 
     expect(await screen.findByText("Good Request")).toBeInTheDocument();
     const logsButton = await screen.findByRole("button", { name: /Logs/ });

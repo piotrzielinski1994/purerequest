@@ -1,4 +1,4 @@
-import type { FolderPicker, LogStream } from "@pziel/pureui";
+import type { FolderPicker } from "@pziel/pureui";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,7 @@ import { serialize } from "@/lib/workspace/disk-format";
 import { createInMemoryWorkspaceFs } from "@/lib/workspace/in-memory-fs";
 import type { TreeNode } from "@/lib/workspace/model";
 import { emptyBody, emptyParams } from "@/lib/workspace/model";
+import { createFileLogStream } from "@/test/file-log-stream";
 
 const log = vi.hoisted(() => ({
   trace: vi.fn(),
@@ -46,28 +47,6 @@ const pickedTree: TreeNode[] = [
   },
 ];
 
-// Stands in for the native Webview target: every line written through the log
-// facade comes back asynchronously on the stream the Logs tab subscribes to.
-function createEchoLogStream() {
-  const listeners = new Set<(raw: string, level: number) => void>();
-  const stream: LogStream = {
-    subscribe: (onLine) => {
-      listeners.add(onLine);
-      return Promise.resolve(() => {
-        listeners.delete(onLine);
-      });
-    },
-  };
-  const echo = (level: number, tag: string) => (message: unknown) => {
-    setTimeout(() => {
-      for (const listener of listeners) {
-        listener(`[12:00:00][${tag}] ${String(message)}`, level);
-      }
-    }, 0);
-  };
-  return { stream, echo };
-}
-
 beforeEach(() => {
   for (const fn of Object.values(log)) {
     fn.mockReset();
@@ -78,11 +57,19 @@ describe("workspace log lines (AC-009)", () => {
   // AC-009, TC-022 - side-effect-contract: the picked path reaches the log file, and the loader line shows once in the Logs tab.
   it("should log the selected workspace path and show the loaded line once in the Logs tab if the picker returns a folder", async () => {
     const user = userEvent.setup();
-    const { stream, echo } = createEchoLogStream();
-    log.debug.mockImplementation(echo(2, "DEBUG"));
-    log.info.mockImplementation(echo(3, "INFO"));
-    log.warn.mockImplementation(echo(4, "WARN"));
-    log.error.mockImplementation(echo(5, "ERROR"));
+    const { stream, write } = createFileLogStream();
+    log.debug.mockImplementation((message: unknown) =>
+      write(`[12:00:00][DEBUG] ${String(message)}`, 2),
+    );
+    log.info.mockImplementation((message: unknown) =>
+      write(`[12:00:00][INFO] ${String(message)}`, 3),
+    );
+    log.warn.mockImplementation((message: unknown) =>
+      write(`[12:00:00][WARN] ${String(message)}`, 4),
+    );
+    log.error.mockImplementation((message: unknown) =>
+      write(`[12:00:00][ERROR] ${String(message)}`, 5),
+    );
     const picker: FolderPicker = { pick: () => Promise.resolve("C:/ws") };
     const fs = createInMemoryWorkspaceFs({
       "C:/ws": serialize(pickedTree, "Picked"),

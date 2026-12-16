@@ -21,12 +21,11 @@ import {
 import type { TreeNode } from "@/lib/workspace/model";
 
 type LoadState =
-  | { status: "loading"; workspacePath: string; logLines: string[] }
+  | { status: "loading"; workspacePath: string }
   | { status: "empty" }
   | {
       status: "loaded";
       tree: TreeNode[];
-      logLines: string[];
       workspaceName: string;
       processEnv: ProcessEnv;
       envText: string;
@@ -45,10 +44,6 @@ function readWorkspaceName(manifestRaw: string | undefined): string {
     return "Workspace";
   }
 }
-
-const EMPTY_LOG_LINES = [
-  '[workspace] Set "configPaths.workspace" in settings.json to an exported workspace folder.',
-];
 
 export function WorkspaceLoader({
   fs,
@@ -84,13 +79,7 @@ export function WorkspaceLoader({
   } = useSettings();
   const workspacePath = settings.configPaths.workspace;
   const [state, setState] = useState<LoadState>(() =>
-    workspacePath
-      ? {
-          status: "loading",
-          workspacePath,
-          logLines: [`[workspace] loading ${workspacePath}...`],
-        }
-      : { status: "empty" },
+    workspacePath ? { status: "loading", workspacePath } : { status: "empty" },
   );
   const [initialOpenRequestIds] = useState(settings.openRequestIds);
   const [initialDraftTabs] = useState(settings.draftTabs);
@@ -102,11 +91,7 @@ export function WorkspaceLoader({
       return;
     }
     // Immediate feedback: show loading indicator + log before the async read.
-    setState({
-      status: "loading",
-      workspacePath,
-      logLines: [`[workspace] loading ${workspacePath}...`],
-    });
+    setState({ status: "loading", workspacePath });
     log.info(`[workspace] loading ${workspacePath}...`);
     const start = performance.now();
     let isMounted = true;
@@ -114,14 +99,13 @@ export function WorkspaceLoader({
     // still mounts a WRITABLE empty workspace (an empty tree + onTreeChange wired
     // to this path), so the first folder/request the user creates bootstraps the
     // dir on disk. Read-only empty is reserved for when NO path is set at all.
-    const freshWorkspace = (logLines: string[]): LoadState => ({
+    const freshWorkspace: LoadState = {
       status: "loaded",
       tree: [],
-      logLines,
       workspaceName: DEFAULT_WORKSPACE_NAME,
       processEnv: {},
       envText: "",
-    });
+    };
     fs.readWorkspace(workspacePath).then((read) => {
       if (!isMounted) {
         return;
@@ -134,12 +118,7 @@ export function WorkspaceLoader({
         log.info(
           `[workspace] initialized empty workspace path=${JSON.stringify(workspacePath)}`,
         );
-        setState(
-          freshWorkspace([
-            `[workspace] failed to read workspace: ${read.error} (${elapsed}ms)`,
-            `[workspace] initialized empty workspace path=${JSON.stringify(workspacePath)}`,
-          ]),
-        );
+        setState(freshWorkspace);
         return;
       }
       const parsed = deserialize(read.files);
@@ -150,12 +129,7 @@ export function WorkspaceLoader({
         log.info(
           `[workspace] initialized empty workspace path=${JSON.stringify(workspacePath)}`,
         );
-        setState(
-          freshWorkspace([
-            `[workspace] failed to parse workspace: ${parsed.error} (${elapsed}ms)`,
-            `[workspace] initialized empty workspace path=${JSON.stringify(workspacePath)}`,
-          ]),
-        );
+        setState(freshWorkspace);
         return;
       }
       const skipped = parsed.skipped.map(
@@ -171,10 +145,6 @@ export function WorkspaceLoader({
       setState({
         status: "loaded",
         tree: parsed.tree,
-        logLines: [
-          `[workspace] loaded ${workspacePath} (${fileCount} files, ${elapsed}ms)`,
-          ...skipped,
-        ],
         workspaceName: readWorkspaceName(
           read.files["purerequest.workspace.json"],
         ),
@@ -193,7 +163,6 @@ export function WorkspaceLoader({
         key={`${state.workspacePath}::loading`}
         tree={[]}
         isLoading
-        initialLogLines={state.logLines}
         httpClient={httpClient}
         scriptRunner={scriptRunner}
         brunoWriter={brunoWriter}
@@ -216,7 +185,6 @@ export function WorkspaceLoader({
     return (
       <WorkspaceProvider
         tree={[]}
-        initialLogLines={EMPTY_LOG_LINES}
         httpClient={httpClient}
         scriptRunner={scriptRunner}
         brunoWriter={brunoWriter}
@@ -245,7 +213,6 @@ export function WorkspaceLoader({
     <WorkspaceProvider
       key={workspacePath}
       tree={state.tree}
-      initialLogLines={state.logLines}
       initialOpenRequestIds={initialOpenRequestIds}
       initialDraftTabs={initialDraftTabs}
       initialPanes={initialPanes}

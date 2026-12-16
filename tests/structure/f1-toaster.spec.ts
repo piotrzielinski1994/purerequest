@@ -18,11 +18,11 @@ describe("F1 purerequest uses the pureui Toaster", () => {
   });
 
   // AC-013 (also F2 AC-018, R1 AC-019, R4 AC-009, R5 AC-011) - structure: dependency ranges
-  it("should depend on @pziel/pureui ^0.24.0 and sonner ^2.0.7 if the app consumes the 0.24 shared modules", () => {
+  it("should depend on @pziel/pureui ^0.25.0 and sonner ^2.0.7 if the app consumes the 0.25 shared modules", () => {
     const pkg = JSON.parse(readText("package.json")) as {
       dependencies: Record<string, string>;
     };
-    expect(pkg.dependencies["@pziel/pureui"]).toBe("^0.24.0");
+    expect(pkg.dependencies["@pziel/pureui"]).toBe("^0.25.0");
     expect(pkg.dependencies.sonner).toBe("^2.0.7");
   });
 

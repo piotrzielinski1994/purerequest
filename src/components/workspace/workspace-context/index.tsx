@@ -509,24 +509,8 @@ export function WorkspaceProvider({
     [],
   );
   const clearLogLines = useCallback(() => setLogLines([]), []);
-  const pendingInitialLogLines = useRef(initialLogLines);
-  const appendStreamLine = useCallback(
-    (raw: string, level?: number) => {
-      const echoIndex = pendingInitialLogLines.current.findIndex((line) =>
-        raw.endsWith(line),
-      );
-      if (echoIndex >= 0) {
-        pendingInitialLogLines.current = pendingInitialLogLines.current.filter(
-          (_, index) => index !== echoIndex,
-        );
-        return;
-      }
-      appendLogLine(raw, level);
-    },
-    [appendLogLine],
-  );
 
-  useLogStream(logStream, appendStreamLine);
+  useLogStream(logStream, appendLogLine);
 
   const isFirstTabsRender = useRef(true);
   useEffect(() => {
